@@ -3,7 +3,7 @@ import Input from "@/components/input";
 import TopoImagemNome from "@/components/topoImagemNome";
 import Voltar from "@/components/voltar";
 import React, { useState } from "react";
-import { KeyboardAvoidingView, ScrollView, View, Text } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View, Text, Platform } from "react-native";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import { router, useLocalSearchParams } from "expo-router";
@@ -96,6 +96,7 @@ export default function InserirToken() {
     return (
         <KeyboardAvoidingView
             style={{ flex: 1, backgroundColor: '#333333' }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"} 
         >
             <ScrollView>
 

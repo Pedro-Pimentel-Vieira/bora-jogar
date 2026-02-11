@@ -7,11 +7,12 @@ import Svg, { ClipPath, Defs, Path, G } from 'react-native-svg';
 interface InputProps extends TextInputProps {
     label: string;
     secure?: boolean;
+    semMargem?: boolean;
 }
 
 // O input tem um label e pode ser usado como senha caso secure true
 // O input tem um ícone de olho para mostrar ou esconder a senha
-const Input = forwardRef<TextInput, InputProps>(({ label, secure = false, ...rest }, ref) => {
+const Input = forwardRef<TextInput, InputProps>(({ label, secure = false, semMargem, ...rest }, ref) => {
     const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
     const togglePasswordVisibility = () => {
@@ -21,7 +22,7 @@ const Input = forwardRef<TextInput, InputProps>(({ label, secure = false, ...res
     return (
         <View className="w-full">
             <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">{label}</Text>
-            <View className="flex-row items-center border-2 border-gray-1 rounded-lg px-4 mt-2">
+            <View className={`flex-row items-center border-2 border-gray-1 rounded-lg px-4 ${semMargem ? '' : 'mt-2'}`}>
                 <TextInput
                     className="flex-1 py-3 text-color-body"
                     secureTextEntry={secure && !isPasswordVisible}

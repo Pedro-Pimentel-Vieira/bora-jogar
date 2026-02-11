@@ -40,7 +40,6 @@ export default function Login() {
         setIsCarregando(true);
         try {
             // Requisição do login
-            console.log('Entrada', values)
             const response = await api.post("auth/login", values);
             console.log("Resposta do login:", response.data);
     

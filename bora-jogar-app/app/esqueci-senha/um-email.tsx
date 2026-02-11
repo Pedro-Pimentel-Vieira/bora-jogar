@@ -7,7 +7,7 @@ import api from "@/services/axios";
 import { router } from "expo-router";
 import { Formik } from "formik";
 import React, { useState } from "react";
-import { View, Text, KeyboardAvoidingView, ScrollView } from "react-native";
+import { View, Text, KeyboardAvoidingView, ScrollView, Platform } from "react-native";
 import * as Yup from "yup";
 
 // Validação do e-mail
@@ -73,6 +73,7 @@ export default function InserirEmail() {
     return ( 
         <KeyboardAvoidingView
             style={{ flex: 1, backgroundColor: '#333333' }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
         >
             <ScrollView>
         
