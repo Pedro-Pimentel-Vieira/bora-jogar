@@ -1,0 +1,6 @@
+{
+    "sonarlint.connectedMode.project": {
+        "connectionId": "cce-fluxo",
+        "projectKey": "cce-fluxo_medcards-APP"
+    }
+}
