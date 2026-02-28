@@ -7,7 +7,7 @@ import api from "@/services/axios";
 import { router, useLocalSearchParams } from "expo-router";
 import { Formik } from "formik";
 import React, { useRef, useState } from "react";
-import { KeyboardAvoidingView, ScrollView, TextInput, View, Text } from "react-native";
+import { KeyboardAvoidingView, ScrollView, TextInput, View, Text, Platform } from "react-native";
 import * as Yup from "yup";
 
 // Validação da nova senha
@@ -77,6 +77,7 @@ export default function InserirNovaSenha() {
 
     return (
         <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
             style={{ flex: 1, backgroundColor: '#333333' }}
         >
             <ScrollView>

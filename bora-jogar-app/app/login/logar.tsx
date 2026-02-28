@@ -8,7 +8,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import { Formik } from "formik";
 import React, { useRef, useState } from "react";
-import { KeyboardAvoidingView, ScrollView, View, Text, TextInput, TouchableOpacity } from "react-native";
+import { KeyboardAvoidingView, ScrollView, View, Text, TextInput, TouchableOpacity, Platform } from "react-native";
 import * as Yup from "yup";
 
 // Validação do e-mail
@@ -40,7 +40,6 @@ export default function Login() {
         setIsCarregando(true);
         try {
             // Requisição do login
-            console.log('Entrada', values)
             const response = await api.post("auth/login", values);
             console.log("Resposta do login:", response.data);
     
@@ -65,6 +64,7 @@ export default function Login() {
             await AsyncStorage.setItem("@userID", String(user.ID_usuario));
     
             console.log("Dados salvos no AsyncStorage.");
+            router.push("/(tabs)/home/page");
 
         } catch (error: any) {
         
@@ -76,9 +76,6 @@ export default function Login() {
                 setErrors({ email: "Email não cadastrado" });
             } else if (error.response?.status !== undefined ) {
                 setErrors({ senha: "Erro ao realizar login. Tente novamente." });
-            } else {
-                // Redireciona apenas se tudo foi bem-sucedido
-                router.push("/");
             }
         } finally {
             setIsCarregando(false);
@@ -87,9 +84,14 @@ export default function Login() {
 
     return (
         <KeyboardAvoidingView
-                style={{ flex: 1, backgroundColor: '#333333' }}
+            behavior={Platform.OS === "ios" ? "padding" : "height"}
+            style={{ flex: 1, backgroundColor: '#333333' }}
         >
-            <ScrollView>
+            <ScrollView
+                contentContainerStyle={{ flexGrow: 1 }}
+                showsVerticalScrollIndicator={true}
+                showsHorizontalScrollIndicator={false}
+            >
     
                 <View className='w-screen h-screen justify-start flex flex-col' style={{ paddingHorizontal: 30}}>
                     <Voltar/>

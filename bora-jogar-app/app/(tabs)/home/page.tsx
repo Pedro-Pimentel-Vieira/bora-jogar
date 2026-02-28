@@ -1,5 +1,5 @@
-import React from "react";
-import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
+import React, { useEffect } from "react";
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Touchable } from "react-native";
 import Feather from '@expo/vector-icons/Feather';
 import ProximoJogo from "@/components/home/proximoJogo";
 import { FontAwesome } from "@expo/vector-icons";
@@ -7,6 +7,8 @@ import BlocoConvites from "@/components/home/blocoConvites";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
+import { router } from "expo-router";
+import { useAuth } from "@/context/authContext";
 
 // Tela inicial para a pessoa ir para o login ou cadastro
 // Será, posteriormente, adicionado um if logado para mandar a pessoa pra home
@@ -69,6 +71,10 @@ export default function TelaInicial() {
                             golsTimeDois={1} 
                             verMais={() => {}}
                         />
+
+                        <TouchableOpacity onPress={() => router.replace('/_sitemap')}>
+                            <Text>Voltar</Text>
+                        </TouchableOpacity>
                     </View>
                 </View>
             </ScrollView>
