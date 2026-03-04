@@ -8,7 +8,7 @@ export const HomeTabBarIcon = ({ color }: { color: string }) => (
 );
 
 export const PesquisaTabBarIcon = ({ color }: { color: string }) => (
-    <AntDesign name="search1" size={24} color={color} />
+    <AntDesign name="search" size={24} color={color} />
 );
 
 export const PerfilTabBarIcon = ({ color }: { color: string }) => (
@@ -53,6 +53,13 @@ export default function TabLayout() {
                     title: "Perfil", 
                     tabBarIcon: PerfilTabBarIcon, // ícone da tab
                     tabBarLabel: () => null, // tirar o nome da tab debaixo do ícone
+                }}
+            />
+            <Tabs.Screen
+                name="notificacoes/page"
+                options={{
+                    title: "Notificações",
+                    href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
                 }}
             />
         </Tabs>
