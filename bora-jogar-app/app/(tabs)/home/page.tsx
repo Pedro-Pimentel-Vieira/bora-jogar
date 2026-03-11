@@ -30,7 +30,7 @@ export default function TelaInicial() {
                             <FontAwesome name="user-circle-o" size={38} color={'white'} />
                             <Text className='text-color-body font-urbanist font-normal text-lg'>Tempestade Azul FC</Text>
                         </View>
-                        <TouchableOpacity onPress={() => {}}> 
+                        <TouchableOpacity onPress={() => { router.push('/(tabs)/notificacoes/page') }}> 
                             {/* Ícone de notificação */}
                             <Feather name='bell' size={24} color={'white'}/>
                         </TouchableOpacity>
