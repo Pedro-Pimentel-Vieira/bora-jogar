@@ -1,495 +1,684 @@
 import Botao from "@/components/botao";
 import Input from "@/components/input";
+import SelectInput from "@/components/selectInput";
 import Voltar from "@/components/voltar";
 import { Formik } from "formik";
 import React, { useRef, useState } from "react";
-import { KeyboardAvoidingView, ScrollView, View, Text, TextInput, TouchableOpacity, Platform, Animated } from "react-native";
+import {
+  KeyboardAvoidingView,
+  ScrollView,
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  Platform,
+  Animated,
+  Alert,
+  Image,
+} from "react-native";
 import * as Yup from "yup";
-import { Picker } from "@react-native-picker/picker";
 import { Entypo, Feather } from "@expo/vector-icons";
+import api from "@/services/axios";
+import * as ImagePicker from "expo-image-picker";
+import { useRouter } from "expo-router";
 
-// Validação do e-mail
-// O e-mail deve ser um string e deve ser obrigatório e deve ser um e-mail válido
 const validationSchema = Yup.object().shape({
-    time: Yup.string()
-        .required('O nome do time é obrigatório'),
-    patrono: Yup.string()
-        .required('O nome do patrono é obrigatório'),
-    cor1: Yup.string()
-        .required('A cor da camisa 1 é obrigatória'),
-    cor2: Yup.string()
-        .required('A cor da camisa 2 é obrigatória'),
-    cep: Yup.string()
-        .required('Endereço é obrigatório'),
-    rua: Yup.string()
-        .required('A rua é obrigatória'),
-    numero: Yup.string()
-        .required('O número do endereço é obrigatório'),
-    complemento: Yup.string(),
-    email: Yup.string()
-        .required('O e-mail é obrigatório')
-        .email('Insira um e-mail válido'),
-    senha: Yup.string()
-        .required('A senha é obrigatória'),
-    confirmarSenha: Yup.string() // igualdade com a senha
-        .required("Campo obrigatorio")
-        .oneOf([Yup.ref("senha")], "As senhas devem ser iguais"),
+  time: Yup.string().required("O nome do time é obrigatório"),
+  patrono: Yup.string().required("O nome do patrono é obrigatório"),
+  cor1: Yup.string().required("A cor da camisa 1 é obrigatória"),
+  cor2: Yup.string().required("A cor da camisa 2 é obrigatória"),
+  cep: Yup.string().required("O CEP é obrigatório"),
+  numero: Yup.string().required("O número do endereço é obrigatório"),
+  complemento: Yup.string(),
+  email: Yup.string()
+    .required("O e-mail é obrigatório")
+    .email("Insira um e-mail válido"),
+  senha: Yup.string().required("A senha é obrigatória"),
+  confirmarSenha: Yup.string()
+    .required("Campo obrigatório")
+    .oneOf([Yup.ref("senha")], "As senhas devem ser iguais"),
 });
 
+type DropdownItem = {
+  label: string;
+  value: number;
+};
+
+type SedeItem = {
+  label: string;
+  value: string;
+};
+
+type CadastroResponse = {
+  time?: {
+    ID_time: number;
+  };
+  ID_time?: number;
+  usuario?: {
+    id?: number;
+    ID_usuario?: number;
+  };
+};
+
 export default function CadastroTime() {
-    const scrollY = useRef(new Animated.Value(0)).current; // Para animar a mudança da altura do header
-    const [isCarregando, setIsCarregando] = useState(false) // Inicializador de carregamento
-    const [termosAceitos, setTermosAceitos] = useState(false);
+  const router = useRouter();
+  const scrollY = useRef(new Animated.Value(0)).current;
 
-    // Abrir e fechar modal
-    const [isModalTermosVisible, setIsModalTermosVisible] = useState(false); // Estado para controlar a visibilidade do modal
+  const patronoRef = useRef<TextInput>(null);
+  const cor1Ref = useRef<TextInput>(null);
+  const cor2Ref = useRef<TextInput>(null);
+  const cepRef = useRef<TextInput>(null);
+  const numeroRef = useRef<TextInput>(null);
+  const complementoRef = useRef<TextInput>(null);
+  const emailRef = useRef<TextInput>(null);
+  const senhaRef = useRef<TextInput>(null);
+  const confirmarSenhaRef = useRef<TextInput>(null);
 
-    const toggleModalTermos = () => {
-        setIsModalTermosVisible(!isModalTermosVisible); // Alterna a visibilidade do modal
-    };
+  const [isCarregando, setIsCarregando] = useState(false);
+  const [termosAceitos, setTermosAceitos] = useState(false);
 
-    // Setando os valores do endereço
-    const [estado, setEstado] = useState('');
-    const [cidade, setCidade] = useState('');
-    const [bairro, setBairro] = useState('');
-    const [rua, setRua] = useState('');
-    const [showLocationFields, setShowLocationFields] = useState(false);
+  const [estado, setEstado] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [bairro, setBairro] = useState("");
+  const [rua, setRua] = useState("");
+  const [showLocationFields, setShowLocationFields] = useState(false);
 
-    const fetchCEPData = async (cep: string) => {
-        try {    
-            if (cep.length === 8) {
-                const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`);
-                const data = await response.json();
-                
-                if (!data.erro) {
-                    setCidade(data.localidade);
-                    setEstado(data.uf);
-                    setBairro(data.bairro);
-                    setRua(data.logradouro);
-                    setShowLocationFields(true);
-                } else {
-                    // CEP não encontrado
-                    setShowLocationFields(false);
-                }
-            } else {
-                setShowLocationFields(false);
-            }
-        } catch (error) {
-            console.error('Erro ao buscar CEP:', error);
-        }
-    };
+  const [selectedModalidade, setSelectedModalidade] = useState<number | null>(1);
+  const [selectedCategoria, setSelectedCategoria] = useState<number | null>(1);
+  const [selectedSede, setSelectedSede] = useState<string | null>("Campo do time");
+  const [logoTime, setLogoTime] = useState<ImagePicker.ImagePickerAsset | null>(null);
 
-    // Referenciador
-    const senhaRef = useRef<TextInput>(null);
+  const opcoesModalidade: DropdownItem[] = [
+    { label: "Futebol de campo", value: 1 },
+    { label: "Futebol de salão", value: 2 },
+    { label: "Futebol 7", value: 3 },
+    { label: "Futebol de terra", value: 4 },
+    { label: "Futebol de areia", value: 5 },
+  ];
 
-    const [opcoesModalidade, setOpcoesModalidade] = useState([
-        "Futebol de campo",
-        "Futsal",
-        "Futebol 7",
-        "Futebol de salão",
-        "Futebol de grama",
-        "Futebol de terra",
-        "Futebol de areia",
-    ]);
+  const opcoesCategoria: DropdownItem[] = [
+    { label: "Sub-13", value: 1 },
+    { label: "Sub-15", value: 2 },
+    { label: "Sub-17", value: 3 },
+    { label: "Adulto", value: 4 },
+    { label: "Infantil", value: 5 },
+    { label: "Feminino", value: 6 },
+    { label: "Veterano", value: 7 },
+    { label: "Juvenil", value: 8 },
+  ];
 
-    const [selectedModalidade, setSelectedModalidade] = useState("Futebol de Campo");
+  const opcoesSede: SedeItem[] = [
+    { label: "Campo do time", value: "Campo do time" },
+    { label: "Casa do patrono", value: "Casa do patrono" },
+    { label: "Casa de algum jogador", value: "Casa de algum jogador" },
+  ];
 
-    const [opcoesCategoria, setOpcoesCategoria] = useState([
-        "Sub-13", 
-        "Sub-15",
-        "Sub-17",
-        "Adulto",
-        "Infantil",
-        "Feminino",
-        "Veterano",
-        "Juvenil",
-    ]);
+  const selecionarLogo = async () => {
+    try {
+      const permissao = await ImagePicker.requestMediaLibraryPermissionsAsync();
 
-    const [selectedCategoria, setSelectedCategoria] = useState("Sub-13");
+      if (!permissao.granted) {
+        Alert.alert(
+          "Permissão necessária",
+          "Permita o acesso à galeria para selecionar a logo do time."
+        );
+        return;
+      }
 
-    const [opcoesSede, setOpcoesSede] = useState([
-        "Campo do time",
-        "Casa do patrono",
-        "Casa de algum jogador"
-    ]);
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"] as any,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
 
-    const [selectedSede, setSelectedSede] = useState("Campo do time");
+      if (!result.canceled && result.assets.length > 0) {
+        setLogoTime(result.assets[0]);
+      }
+    } catch (error) {
+      console.log("Erro ao selecionar imagem:", error);
+      Alert.alert("Erro", "Não foi possível selecionar a imagem.");
+    }
+  };
 
-    return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : undefined}
-            style={{ flex: 1, backgroundColor: '#333333' }}
+  const limparEndereco = () => {
+    setCidade("");
+    setEstado("");
+    setBairro("");
+    setRua("");
+    setShowLocationFields(false);
+  };
+
+  const fetchCEPData = async (cep: string) => {
+    try {
+      const cepLimpo = cep.replace(/\D/g, "");
+
+      if (cepLimpo.length !== 8) {
+        limparEndereco();
+        return;
+      }
+
+      const response = await fetch(`https://viacep.com.br/ws/${cepLimpo}/json/`);
+      const data = await response.json();
+
+      if (!data.erro) {
+        setCidade(data.localidade || "");
+        setEstado(data.uf || "");
+        setBairro(data.bairro || "");
+        setRua(data.logradouro || "");
+        setShowLocationFields(true);
+      } else {
+        limparEndereco();
+      }
+    } catch (error) {
+      console.error("Erro ao buscar CEP:", error);
+      limparEndereco();
+    }
+  };
+
+  const extrairIdTime = (data: CadastroResponse): number | null => {
+    if (data?.time?.ID_time) return data.time.ID_time;
+    if (data?.ID_time) return data.ID_time;
+    return null;
+  };
+
+  return (
+    <KeyboardAvoidingView
+      behavior={Platform.OS === "ios" ? "padding" : undefined}
+      style={{ flex: 1, backgroundColor: "#333333" }}
+    >
+      <ScrollView
+        style={{ flex: 1 }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 40 }}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled
+        showsVerticalScrollIndicator
+        showsHorizontalScrollIndicator={false}
+      >
+        <View
+          className="w-screen justify-start flex flex-col"
+          style={{ paddingHorizontal: 30 }}
         >
-            <ScrollView
-                style={{ flex: 1 }}   
-                onScroll={Animated.event(
-                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-                    { useNativeDriver: false }
+          <Voltar />
+
+          <Formik
+            initialValues={{
+              time: "",
+              patrono: "",
+              cor1: "",
+              cor2: "",
+              cep: "",
+              email: "",
+              senha: "",
+              confirmarSenha: "",
+              numero: "",
+              complemento: "",
+            }}
+            validationSchema={validationSchema}
+            onSubmit={async (values, { setErrors, setTouched, resetForm }) => {
+              try {
+                setIsCarregando(true);
+
+                if (!termosAceitos) {
+                  setTouched({ confirmarSenha: true });
+                  setErrors({
+                    confirmarSenha: "Você precisa aceitar os termos para continuar",
+                  });
+                  return;
+                }
+
+                if (!selectedCategoria) {
+                  setErrors({
+                    time: "Selecione uma categoria",
+                  });
+                  return;
+                }
+
+                const numeroConvertido = values.numero
+                  ? Number(values.numero)
+                  : undefined;
+
+                if (values.numero && Number.isNaN(numeroConvertido)) {
+                  setErrors({
+                    numero: "Número inválido",
+                  });
+                  return;
+                }
+
+                const payload = {
+                  email: values.email,
+                  hash_senha: values.senha,
+                  NM_time: values.time,
+                  NM_patrono: values.patrono,
+                  cor_uniforme_um: values.cor1,
+                  cor_uniforme_dois: values.cor2,
+                  ID_categoria: selectedCategoria,
+                  ID_modalidades: selectedModalidade ? [selectedModalidade] : [],
+                  tipo_sede: selectedSede || undefined,
+                  rua: rua || undefined,
+                  numero: numeroConvertido,
+                  bairro: bairro || undefined,
+                  cidade: cidade || undefined,
+                  estado: estado || undefined,
+                  complemento: values.complemento || undefined,
+                };
+
+                console.log("Payload cadastro:", payload);
+
+                const response = await api.post<CadastroResponse>(
+                  "/usuario/time",
+                  payload
+                );
+
+                console.log("Resposta cadastro:", response.data);
+
+                const idTime = extrairIdTime(response.data);
+
+                if (!idTime) {
+                  throw new Error("Não foi possível obter o ID do time criado.");
+                }
+
+                if (logoTime) {
+                  try {
+                    const formData = new FormData();
+
+                    if (Platform.OS === "web" && (logoTime as any).file) {
+                      formData.append("foto", (logoTime as any).file);
+                    } else {
+                      formData.append("foto", {
+                        uri: logoTime.uri,
+                        name: logoTime.fileName || "logo-time.jpg",
+                        type: logoTime.mimeType || "image/jpeg",
+                      } as any);
+                    }
+
+                    const uploadResponse = await api.post(
+                      `/time/${idTime}/foto`,
+                      formData,
+                      {
+                        headers: {
+                          "Content-Type": "multipart/form-data",
+                        },
+                      }
+                    );
+
+                    console.log("Foto do time enviada com sucesso:", uploadResponse.data);
+                  } catch (uploadError: any) {
+                    console.error("Erro ao fazer upload da foto do time:", uploadError);
+                    console.error("Resposta upload:", uploadError?.response?.data);
+
+                    Alert.alert(
+                      "Cadastro parcial",
+                      "Usuário e time foram criados, mas houve erro ao enviar a foto."
+                    );
+                    return;
+                  }
+                }
+
+                Alert.alert("Sucesso", "Cadastro realizado com sucesso!");
+                resetForm();
+                setLogoTime(null);
+                setTermosAceitos(false);
+                limparEndereco();
+                setSelectedModalidade(1);
+                setSelectedCategoria(1);
+                setSelectedSede("Campo do time");
+
+                router.back();
+              } catch (error: any) {
+                console.log("Erro completo:", error);
+                console.log("Resposta do back:", error?.response?.data);
+                console.log("Status:", error?.response?.status);
+                console.log("Mensagem:", error?.message);
+
+                Alert.alert(
+                  "Erro",
+                  error?.response?.data?.message ||
+                    error?.message ||
+                    "Não foi possível concluir o cadastro."
+                );
+              } finally {
+                setIsCarregando(false);
+              }
+            }}
+          >
+            {({ handleChange, handleBlur, handleSubmit, values, errors, touched }) => (
+              <View className="w-full mt-8 flex flex-col">
+                <Input
+                  label="Time"
+                  semMargem={true}
+                  placeholder="Cadastre o nome do seu time"
+                  onChangeText={handleChange("time")}
+                  onBlur={handleBlur("time")}
+                  value={values.time}
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => patronoRef.current?.focus()}
+                />
+                {errors.time && touched.time && (
+                  <Text className="text-red-500">{errors.time}</Text>
                 )}
-                scrollEventThrottle={16} // Atualiza a cada 16ms
-                contentContainerStyle={{ flexGrow: 1 }}
-                keyboardShouldPersistTaps="handled" // Permite que o teclado permaneça aberto ao tocar fora do campo
-                showsVerticalScrollIndicator={true}
-                showsHorizontalScrollIndicator={false}
-            >
-    
-                <View className='w-screen justify-start flex flex-col' style={{ paddingHorizontal: 30}}>
-                    <Voltar/>
 
-                    <Formik
-                        initialValues={{ time: '', patrono: '', cor1: '', cor2: '', cep: '', email: '', senha: '', confirmarSenha: '', numero: '', complemento: '' }}
-                        onSubmit={async (values, {setErrors}) => {
-                            
-                        }}
-                        validationSchema={validationSchema}
-                    >
-                        {({ handleChange, handleBlur, handleSubmit, values, errors }) => (
-                            <View className="w-full mt-8 flex flex-col">
+                <View className="mt-4" />
 
-                                <Input
-                                    label="Time"
-                                    semMargem={true}
-                                    placeholder="Cadastre o nome do seu time"
-                                    onChangeText={handleChange('time')}
-                                    onBlur={handleBlur('time')}
-                                    value={values.time}   
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                <Input
+                  ref={patronoRef}
+                  label="Patrono"
+                  semMargem={true}
+                  placeholder="Cadastre o nome do seu patrono"
+                  onChangeText={handleChange("patrono")}
+                  onBlur={handleBlur("patrono")}
+                  value={values.patrono}
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => cor1Ref.current?.focus()}
+                />
+                {errors.patrono && touched.patrono && (
+                  <Text className="text-red-500">{errors.patrono}</Text>
+                )}
 
-                                {errors.time && (
-                                    <Text className="text-red-500">{errors.time}</Text>
-                                )}
+                <View className="mt-4" />
 
-                                <View className='mt-4'/>
+                <Input
+                  ref={cor1Ref}
+                  label="Cor predominante 1"
+                  semMargem={true}
+                  placeholder="Insira a cor 1 do uniforme"
+                  onChangeText={handleChange("cor1")}
+                  onBlur={handleBlur("cor1")}
+                  value={values.cor1}
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => cor2Ref.current?.focus()}
+                />
+                {errors.cor1 && touched.cor1 && (
+                  <Text className="text-red-500">{errors.cor1}</Text>
+                )}
 
-                                <Input
-                                    label="Patrono"
-                                    semMargem={true}
-                                    placeholder="Cadastre o nome do seu patrono"
-                                    onChangeText={handleChange('patrono')}
-                                    onBlur={handleBlur('patrono')}
-                                    value={values.patrono} 
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                <View className="mt-4" />
 
-                                {errors.patrono && (
-                                    <Text className="text-red-500">{errors.patrono}</Text>
-                                )}
+                <Input
+                  ref={cor2Ref}
+                  label="Cor predominante 2"
+                  semMargem={true}
+                  placeholder="Insira a cor 2 do uniforme"
+                  onChangeText={handleChange("cor2")}
+                  onBlur={handleBlur("cor2")}
+                  value={values.cor2}
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => cepRef.current?.focus()}
+                />
+                {errors.cor2 && touched.cor2 && (
+                  <Text className="text-red-500">{errors.cor2}</Text>
+                )}
 
-                                <View className='mt-4'/>
+                <View className="mt-4" />
 
-                                <Input
-                                    label="Cor predominante 1"
-                                    semMargem={true}
-                                    placeholder="Insira a cor 1 do uniforme"
-                                    onChangeText={handleChange('cor1')}
-                                    onBlur={handleBlur('cor1')}
-                                    value={values.cor1}  
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                <SelectInput
+                  label="Tipo de Sede/Campo"
+                  semMargem={true}
+                  data={opcoesSede as any}
+                  value={selectedSede}
+                  onChange={setSelectedSede}
+                  placeholder="Selecione uma sede"
+                />
 
-                                {errors.cor1 && (
-                                    <Text className="text-red-500">{errors.cor1}</Text>
-                                )}
+                <View className="mt-4" />
 
-                                <View className='mt-4'/>
+                <Input
+                  ref={cepRef}
+                  label="CEP"
+                  semMargem={true}
+                  placeholder="Insira seu CEP"
+                  onChangeText={(text) => {
+                    handleChange("cep")(text);
+                    fetchCEPData(text);
+                  }}
+                  onBlur={handleBlur("cep")}
+                  value={values.cep}
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  keyboardType="numeric"
+                  onSubmitEditing={() => {
+                    if (showLocationFields) {
+                      numeroRef.current?.focus();
+                    } else {
+                      emailRef.current?.focus();
+                    }
+                  }}
+                />
+                {errors.cep && touched.cep && (
+                  <Text className="text-red-500">{errors.cep}</Text>
+                )}
 
-                                <Input
-                                    label="Cor predominante 2"
-                                    semMargem={true}
-                                    placeholder="Insira a cor 2 do uniforme"
-                                    onChangeText={handleChange('cor2')}
-                                    onBlur={handleBlur('cor2')}
-                                    value={values.cor2}  
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                {showLocationFields && (
+                  <>
+                    <View className="mt-4" />
+                    <Input
+                      label="Estado"
+                      semMargem={true}
+                      placeholder=""
+                      value={estado}
+                      editable={false}
+                    />
 
-                                {errors.cor2 && (
-                                    <Text className="text-red-500">{errors.cor2}</Text>
-                                )}
+                    <View className="mt-4" />
+                    <Input
+                      label="Cidade"
+                      semMargem={true}
+                      placeholder=""
+                      value={cidade}
+                      editable={false}
+                    />
 
-                                <View className='mt-4'/>
+                    <View className="mt-4" />
+                    <Input
+                      label="Bairro"
+                      semMargem={true}
+                      placeholder=""
+                      value={bairro}
+                      editable={false}
+                    />
 
-                                <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">Tipo de Sede/Campo</Text>
-                                <View className={`flex flex-row items-center justify-center border-2 border-gray-1 rounded-lg`}
-                                    style={{ height: 45 }}
-                                >
-                                    <Picker
-                                        selectedValue={selectedSede}
-                                        onValueChange={(sede, itemIndex) => setSelectedSede(sede)}
-                                        style={{
-                                            color: 'white', 
-                                            width: '100%', 
-                                            fontSize: 16, 
-                                            fontFamily: 'Urbanist_400Regular'
-                                        }} 
-                                        dropdownIconColor="white" 
-                                        mode="dropdown" 
-                                    >
-                                        {opcoesSede.map((option) => (
-                                            <Picker.Item 
-                                                label={option} 
-                                                value={option} 
-                                                key={option} 
-                                                style={{color: 'white', fontSize: 16, fontFamily: 'Urbanist_400Regular'}}
-                                                color="#4F4F4F"
-                                            />
-                                        ))}
-                                    </Picker>
-                                </View>
+                    <View className="mt-4" />
+                    <Input
+                      label="Rua"
+                      semMargem={true}
+                      placeholder=""
+                      value={rua}
+                      editable={false}
+                    />
 
-                                <View className='mt-4'/>
+                    <View className="mt-4" />
+                    <Input
+                      ref={numeroRef}
+                      label="Número"
+                      semMargem={true}
+                      placeholder=""
+                      onChangeText={handleChange("numero")}
+                      onBlur={handleBlur("numero")}
+                      value={values.numero}
+                      autoCapitalize="none"
+                      enterKeyHint="next"
+                      returnKeyType="next"
+                      keyboardType="numeric"
+                      onSubmitEditing={() => complementoRef.current?.focus()}
+                    />
+                    {errors.numero && touched.numero && (
+                      <Text className="text-red-500">{errors.numero}</Text>
+                    )}
 
-                                <Input
-                                    label="CEP"
-                                    semMargem={true}
-                                    placeholder="Insira seu CEP"
-                                    onChangeText={(text) => {
-                                        handleChange('cep')(text);
-                                        fetchCEPData(text);
-                                    }}
-                                    onBlur={handleBlur('cep')}
-                                    value={values.cep}  
-                                    autoCapitalize="none"  
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    keyboardType="numeric"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                    <View className="mt-4" />
+                    <Input
+                      ref={complementoRef}
+                      label="Complemento"
+                      semMargem={true}
+                      placeholder=""
+                      onChangeText={handleChange("complemento")}
+                      onBlur={handleBlur("complemento")}
+                      value={values.complemento}
+                      enterKeyHint="next"
+                      returnKeyType="next"
+                      onSubmitEditing={() => emailRef.current?.focus()}
+                    />
+                  </>
+                )}
 
-                                {showLocationFields && (
-                                    <>
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Estado"
-                                            semMargem={true}
-                                            placeholder=""
-                                            value={estado}
-                                            editable={false} // Make it read-only since it comes from API
-                                        />
+                <View className="mt-4" />
 
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Cidade"
-                                            semMargem={true}
-                                            placeholder=""
-                                            value={cidade}
-                                            editable={false} // Make it read-only since it comes from API
-                                        />
+                <SelectInput
+                  label="Modalidade"
+                  semMargem={true}
+                  data={opcoesModalidade as any}
+                  value={selectedModalidade as any}
+                  onChange={setSelectedModalidade as any}
+                  placeholder="Selecione uma modalidade"
+                />
 
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Bairro"
-                                            semMargem={true}
-                                            placeholder=""
-                                            value={bairro}
-                                            editable={false} // Make it read-only since it comes from API
-                                        />
+                <View className="mt-4" />
 
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Rua"
-                                            semMargem={true}
-                                            placeholder=""
-                                            value={rua}
-                                            editable={false} // Make it read-only since it comes from API
-                                        />
+                <SelectInput
+                  label="Categoria"
+                  semMargem={true}
+                  data={opcoesCategoria as any}
+                  value={selectedCategoria as any}
+                  onChange={setSelectedCategoria as any}
+                  placeholder="Selecione a categoria"
+                />
 
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Número"
-                                            semMargem={true}
-                                            placeholder=""
-                                            onChangeText={handleChange('numero')}
-                                            onBlur={handleBlur('numero')}
-                                            value={values.numero}  
-                                            autoCapitalize="none"  
-                                            enterKeyHint="next"
-                                            returnKeyType="next"
-                                            keyboardType="numeric"
-                                            onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                        />
+                <View className="mt-4" />
 
-                                        {errors.numero && (
-                                            <Text className="text-red-500">{errors.numero}</Text>
-                                        )}
+                <Input
+                  ref={emailRef}
+                  label="E-mail"
+                  semMargem={true}
+                  placeholder="Cadastre seu e-mail"
+                  onChangeText={handleChange("email")}
+                  onBlur={handleBlur("email")}
+                  value={values.email}
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => senhaRef.current?.focus()}
+                />
+                {errors.email && touched.email && (
+                  <Text className="text-red-500">{errors.email}</Text>
+                )}
 
-                                        <View className='mt-4'/>
-                                        <Input
-                                            label="Complemento"
-                                            semMargem={true}
-                                            placeholder=""
-                                            onChangeText={handleChange('complemento')}
-                                            onBlur={handleBlur('complemento')}
-                                            value={values.complemento}  
-                                            enterKeyHint="next"
-                                            returnKeyType="next"
-                                            onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                        />
-                                    </>
-                                )}
+                <View className="mt-4" />
 
-                                <View className='mt-4'/>
-                                
-                                <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">Modalidade</Text>
-                                <View className={`flex flex-row items-center justify-center border-2 border-gray-1 rounded-lg`}
-                                    style={{ height: 45 }}
-                                >
-                                    <Picker
-                                        selectedValue={selectedModalidade}
-                                        onValueChange={(itemValue, itemIndex) => setSelectedModalidade(itemValue)}
-                                        style={{color: 'white', width: '100%', fontSize: 16, fontFamily: 'Urbanist_400Regular'}} 
-                                        dropdownIconColor="white" 
-                                        mode="dropdown" 
-                                    >
-                                        {opcoesModalidade.map((option) => (
-                                            <Picker.Item 
-                                                label={option} 
-                                                value={option} 
-                                                key={option} 
-                                                color="#4F4F4F"
-                                            />
-                                        ))}
-                                    </Picker>
-                                </View>
+                <Input
+                  label="Senha"
+                  semMargem={true}
+                  placeholder="Cadastre sua senha"
+                  onChangeText={handleChange("senha")}
+                  onBlur={handleBlur("senha")}
+                  onSubmitEditing={() => confirmarSenhaRef.current?.focus()}
+                  value={values.senha}
+                  secure
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  ref={senhaRef}
+                />
+                {errors.senha && touched.senha && (
+                  <Text
+                    className="text-red-500 flex flex-wrap"
+                    style={{ marginBottom: 10 }}
+                  >
+                    {errors.senha}
+                  </Text>
+                )}
 
-                                <View className='mt-4'/>
-                                
-                                <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">Categoria</Text>
-                                <View className={`flex flex-row items-center justify-center border-2 border-gray-1 rounded-lg`}
-                                    style={{ height: 45 }}
-                                >
-                                    <Picker
-                                        selectedValue={selectedCategoria}
-                                        onValueChange={(itemValue, itemIndex) => setSelectedCategoria(itemValue)}
-                                        style={{color: 'white', width: '100%', fontSize: 16, fontFamily: 'Urbanist_400Regular'}} 
-                                        dropdownIconColor="white" 
-                                        mode="dropdown" 
-                                    >
-                                        {opcoesCategoria.map((option) => (
-                                            <Picker.Item 
-                                                label={option} 
-                                                value={option} 
-                                                key={option} 
-                                                color="#4F4F4F"
-                                            />
-                                        ))}
-                                    </Picker>
-                                </View>
+                <View className="mt-4" />
 
-                                <View className='mt-4'/>
+                <Input
+                  label="Confirmar senha"
+                  semMargem={true}
+                  placeholder="Cadastre sua senha novamente"
+                  onChangeText={handleChange("confirmarSenha")}
+                  onBlur={handleBlur("confirmarSenha")}
+                  onSubmitEditing={() => handleSubmit()}
+                  value={values.confirmarSenha}
+                  secure
+                  autoCapitalize="none"
+                  enterKeyHint="done"
+                  returnKeyType="done"
+                  ref={confirmarSenhaRef}
+                />
+                {errors.confirmarSenha && touched.confirmarSenha && (
+                  <Text
+                    className="text-red-500 flex flex-wrap"
+                    style={{ marginBottom: 10 }}
+                  >
+                    {errors.confirmarSenha}
+                  </Text>
+                )}
 
-                                <Input
-                                    label="E-mail"
-                                    semMargem={true}
-                                    placeholder="Cadastre seu e-mail"
-                                    onChangeText={handleChange('email')}
-                                    onBlur={handleBlur('email')}
-                                    value={values.email}  
-                                    autoCapitalize="none"  
-                                    enterKeyHint="next"
-                                    returnKeyType="next"
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                />
+                <TouchableOpacity
+                  className="mt-10 flex flex-row justify-center items-center w-full gap-2"
+                  onPress={selecionarLogo}
+                >
+                  <Entypo name="upload" size={20} color="#25C552" />
+                  <Text className="font-urbanist text-brand-primary text-base font-medium">
+                    {logoTime ? "Logo selecionada" : "Upload Logo do Time"}
+                  </Text>
+                </TouchableOpacity>
 
-                                {errors.email && (
-                                    <Text className="text-red-500">{errors.email}</Text>
-                                )}
+                {logoTime?.uri ? (
+                  <View className="items-center mt-4">
+                    <Image
+                      source={{ uri: logoTime.uri }}
+                      style={{ width: 90, height: 90, borderRadius: 12 }}
+                    />
+                  </View>
+                ) : null}
 
-                                <View className='mt-4'/>
+                <View style={{ marginTop: 32 }} />
 
-                                <Input
-                                    label="Senha"
-                                    semMargem={true}
-                                    placeholder="Cadastre sua senha"
-                                    onChangeText={handleChange('senha')}
-                                    onBlur={handleBlur('senha')}
-                                    onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
-                                    value={values.senha}   
-                                    secure      
-                                    autoCapitalize="none"
-                                    enterKeyHint="next"
-                                    returnKeyType="next"                                    ref={senhaRef} // aplica a ref aqui
-                                /> 
+                <Botao
+                  estaSubmetendo={isCarregando}
+                  texto={isCarregando ? "Cadastrando..." : "Cadastre-se"}
+                  variant="primary"
+                  onPress={() => handleSubmit()}
+                />
 
-                                {errors.senha && (
-                                    <Text className="text-red-500 flex flex-wrap" style={{marginBottom: 10}}>{errors.senha}</Text>
-                                )}
+                <View className="mt-10 flex flex-row justify-center items-center w-full gap-2 mb-10">
+                  <TouchableOpacity onPress={() => setTermosAceitos(!termosAceitos)}>
+                    {termosAceitos ? (
+                      <Feather name="check-square" size={24} color="white" />
+                    ) : (
+                      <Feather name="square" size={24} color="white" />
+                    )}
+                  </TouchableOpacity>
 
-                                <View className='mt-4'/>
-
-                                <Input
-                                    label="Confirmar senha"
-                                    semMargem={true}
-                                    placeholder="Cadastre sua senha novamente"
-                                    onChangeText={handleChange('confirmarSenha')}
-                                    onBlur={handleBlur('confirmarSenha')}
-                                    onSubmitEditing={() => handleSubmit()}
-                                    value={values.confirmarSenha}   
-                                    secure      
-                                    autoCapitalize="none"
-                                    enterKeyHint="done"
-                                    returnKeyType="done"
-                                    ref={senhaRef} // aplica a ref aqui
-                                /> 
-
-                                {errors.confirmarSenha && (
-                                    <Text className="text-red-500 flex flex-wrap" style={{marginBottom: 10}}>{errors.confirmarSenha}</Text>
-                                )}
-
-                                <TouchableOpacity 
-                                    className="mt-10 flex flex-row justify-center items-center w-full gap-2"
-                                    onPress={() => {}} // faz nada ainda
-                                >
-                                    <Entypo name="upload" size={20} color="#25C552"/>
-                                    <Text className="font-urbanist text-brand-primary text-base font-medium">Upload Logo do Time</Text>
-                                </TouchableOpacity>
-
-                                <View style={{ marginTop: 32 }}/>
-
-                                <Botao
-                                    estaSubmetendo={isCarregando}
-                                    texto={isCarregando ? "Cadastrando..." : "Cadastre-se"}
-                                    variant="primary"
-                                    onPress={() => handleSubmit()}
-                                />
-
-
-                                <View 
-                                    className="mt-10 flex flex-row justify-center items-center w-full gap-2 mb-10"
-                                >
-                                    <TouchableOpacity 
-                                        onPress={() => setTermosAceitos(!termosAceitos)}
-                                    >
-                                        {termosAceitos ? (
-                                            <Feather name="check-square" size={24} color="white" />
-                                        ) : (
-                                            <Feather name="square" size={24} color="white" />
-                                        )}
-                                    </TouchableOpacity>
-
-                                    <View className='flex flex-row flex-wrap w-2/3'>
-                                        <Text className="font-urbanist text-white text-base font-medium">Li e aceito os </Text>
-                                        <Text className="font-urbanist text-brand-primary text-base font-medium underline">Termos de uso</Text>
-                                        <Text className="font-urbanist text-white text-base font-medium"> e </Text>
-                                        <Text className="font-urbanist text-brand-primary text-base font-medium underline">Política de privacidade*</Text>
-                                    </View>
-                                </View>
-                                
-                            </View>
-                        )}
-                    </Formik>
-                    
+                  <View className="flex flex-row flex-wrap w-2/3">
+                    <Text className="font-urbanist text-white text-base font-medium">
+                      Li e aceito os{" "}
+                    </Text>
+                    <Text className="font-urbanist text-brand-primary text-base font-medium underline">
+                      Termos de uso
+                    </Text>
+                    <Text className="font-urbanist text-white text-base font-medium">
+                      {" "}e{" "}
+                    </Text>
+                    <Text className="font-urbanist text-brand-primary text-base font-medium underline">
+                      Política de privacidade*
+                    </Text>
+                  </View>
                 </View>
-            </ScrollView>    
-        </KeyboardAvoidingView>
-    )
+              </View>
+            )}
+          </Formik>
+        </View>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
 }
