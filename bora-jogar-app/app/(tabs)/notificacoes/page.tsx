@@ -54,7 +54,7 @@ export default function TelaNotificacoes() {
     async function carregarNotificacoes() {
         setLoading(true);
         try {
-            const response = await api.get<NotificacoesResponse>(`usuario/notificacoes/${user.ID_usuario}`);
+            const response = await api.get<NotificacoesResponse>(`notificacao/usuario/${user.ID_usuario}`);
             setNotificacoes(response.data.notificacao_usuario || []);
         } catch (error) {
             console.error("Erro ao carregar notificações:", error);
@@ -66,7 +66,7 @@ export default function TelaNotificacoes() {
 
     async function limparNotificacoes() {
         try {
-            await api.delete(`usuario/limparnotificacoes/${user.ID_usuario}`);
+            await api.delete(`notificacao/usuario/${user.ID_usuario}`);
             setNotificacoes([]);
         } catch (error) {
             console.error("Erro ao limpar notificações:", error);
