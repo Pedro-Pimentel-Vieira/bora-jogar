@@ -1,5 +1,5 @@
-import React, { useEffect } from "react";
-import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Touchable } from "react-native";
+import React, { useEffect, useLayoutEffect, useState } from "react";
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Touchable, Image, ActivityIndicator } from "react-native";
 import Feather from '@expo/vector-icons/Feather';
 import ProximoJogo from "@/components/home/proximoJogo";
 import { FontAwesome } from "@expo/vector-icons";
@@ -9,26 +9,126 @@ import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
 import { router } from "expo-router";
 import { useAuth } from "@/context/authContext";
+import { useTeam } from "@/context/teamContext";
+import api from "@/services/axios";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { useNavigation } from "expo-router";
+import HomeBottomBar from "@/components/home/homeBottomBar";
+
+interface Anexo {
+  id: number;
+  public_url?: string | null;
+}
+
+interface TimeItem {
+  ID_time: number;
+  NM_time: string;
+  anexo?: Anexo | null;
+  totalPartidas?: number;
+}
 
 // Tela inicial para a pessoa ir para o login ou cadastro
 // Será, posteriormente, adicionado um if logado para mandar a pessoa pra home
 export default function TelaInicial() {
+    const navigation = useNavigation();
+    const { user, token } = useAuth();
+    const { team, loading, fetchTeamResumo } = useTeam();
+    const [timesAdversarios, setTimesAdversarios] = useState<TimeItem[]>([]);
+    const [loadingTimes, setLoadingTimes] = useState(false);
+    const [indexTimeAtual, setIndexTimeAtual] = useState(0);
+    useEffect(() => {
+        async function buscarTimes() {
+            try {
+            setLoadingTimes(true);
+
+            const response = await api.get("/time");
+            const lista = (response.data ?? []) as TimeItem[];
+
+            const listaFiltrada = lista.filter(
+                (item) => item.ID_time !== team?.ID_time
+            );
+
+            setTimesAdversarios(listaFiltrada);
+            } catch (error) {
+            console.log("Erro ao buscar times:", error);
+            } finally {
+            setLoadingTimes(false);
+            }
+        }
+
+        if (team?.ID_time) {
+            buscarTimes();
+        }
+        }, [team?.ID_time]);
+
+    useEffect(() => {
+        if (user?.ID_usuario) {
+        fetchTeamResumo(user.ID_usuario);
+        }
+    }, [user?.ID_usuario, fetchTeamResumo]);
+
+    function proximoTime() {
+        if (!timesAdversarios.length) return;
+
+        setIndexTimeAtual((prev) => {
+            if (prev >= timesAdversarios.length - 1) return 0;
+            return prev + 1;
+        });
+        }
+
+        if (loading) {
+            return (
+                <View
+                style={{
+                    flex: 1,
+                    backgroundColor: "#333333",
+                    justifyContent: "center",
+                    alignItems: "center",
+                }}
+                >
+                <ActivityIndicator size="large" color="#25C552" />
+                </View>
+            );
+            }
+
+
+    const ultimosJogos = [
+    ...(team?.ultimasPartidasCasa ?? []),
+    ...(team?.ultimasPartidasFora ?? []),
+    ]
+    .sort(
+        (a, b) =>
+        new Date(b.DT_partida).getTime() - new Date(a.DT_partida).getTime()
+    )
+    .slice(0, 2);
+
     return (
-        <KeyboardAvoidingView
-            behavior={Platform.OS === "ios" ? "padding" : "height"}
-            style={{ flex: 1, backgroundColor: '#333333' }}
-        >
-            <ScrollView
+        <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
+            <View style={{ flex: 1, backgroundColor: "#333333" }}>
+            <KeyboardAvoidingView
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                style={{ flex: 1, backgroundColor: "#333333" }}
+            >
+                <ScrollView
                 contentContainerStyle={{ flexGrow: 1 }}
                 showsVerticalScrollIndicator={true}
                 showsHorizontalScrollIndicator={false}
-            >
-                <View style={{ paddingHorizontal: 20, paddingTop: 32, paddingBottom: 40 }}>
+                >
+                <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}>
                     {/* Topo com logo, nome do time e notificações */}
                     <View className='flex flex-row justify-between items-center'>
                         <View className='flex flex-row gap-4 items-center'>
-                            <FontAwesome name="user-circle-o" size={38} color={'white'} />
-                            <Text className='text-color-body font-urbanist font-normal text-lg'>Tempestade Azul FC</Text>
+                            {team?.anexo?.public_url ? (
+                                <Image
+                                source={{ uri: team.anexo.public_url }}
+                                style={{ width: 38, height: 38, borderRadius: 19 }}
+                                resizeMode="cover"
+                                />
+                            ) : (
+                                <FontAwesome name="user-circle-o" size={38} color="white" />
+                            )}
+
+                            <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
                         </View>
                         <TouchableOpacity onPress={() => {}}> 
                             {/* Ícone de notificação */}
@@ -38,46 +138,75 @@ export default function TelaInicial() {
 
                     {/* Bloco de próximo jogo */}
                     <View className='mt-8 gap-4'>
-                        <ProximoJogo 
-                            data={"2023-03-11T12:00:00Z"} 
-                            nomeTime1={"Tempestade Azul FC"} 
-                            nomeTime2={"Leões da Vila FC"} 
-                            participantes={12}            
+                        <ProximoJogo
+                            temJogo={!!team?.proximaPartida}
+                            data={team?.proximaPartida?.DT_partida ?? ""}
+                            nomeTime1={team?.proximaPartida?.meuTime?.NM_time ?? ""}
+                            nomeTime2={team?.proximaPartida?.adversario?.NM_time ?? ""}
+                            fotoTime1={team?.proximaPartida?.meuTime?.anexo?.public_url ?? ""}
+                            fotoTime2={team?.proximaPartida?.adversario?.anexo?.public_url ?? ""}
+                            participantes={12} // como vai ser a logica disso? talvez seja melhor não mostrar o número de participantes nesse card, já que pode ser uma partida entre times com número diferente de jogadores
                         />
 
                         {/* Bloco de convites */}
                         <View className='mt-2'/>
-                        <BlocoConvites/>
+                        <BlocoConvites convites={team?.convitesPendentes ?? []} />
 
 
                         {/* Bloco de estatísticas */}
                         <View className='mt-2'/>
-                        <BlocoEstatisticas/>
+                        <BlocoEstatisticas
+                            totalPartidas={team?.estatisticas?.totalPartidas ?? 0}
+                            totalGols={team?.estatisticas?.totalGols ?? 0}
+                            totalVitorias={team?.estatisticas?.totalVitorias ?? 0}
+                            jogosSemSofrerGol={team?.estatisticas?.jogosSemSofrerGol ?? 0}
+                        />
 
 
                         {/* Bloco de achar adversários */}
                         <View className='mt-2'/>
-                        <Matches/>
+                        {loadingTimes ? (
+                            <Text className="text-white px-4">Carregando adversários...</Text>
+                            ) : (
+                            <Matches
+                                times={timesAdversarios}
+                                indexAtual={indexTimeAtual}
+                                onLike={proximoTime}
+                                onDislike={proximoTime}
+                            />
+                        )}
 
                         {/* Bloco de últimos jogos (últimos 2) */}
                         <Text className='text-color-body font-urbanist font-bold text-xl'>Últimos jogos</Text>
 
-                        <UltimoJogo
-                            data={"2025-06-11T12:00:00Z"}
-                            nomeTime1={"Tempestade Azul FC"}
-                            nomeTime2={"Leões da Vila FC"}
-                            participantes={12} 
-                            golsTimeUm={7} 
-                            golsTimeDois={1} 
-                            verMais={() => {}}
-                        />
-
-                        <TouchableOpacity onPress={() => router.replace('/_sitemap')}>
-                            <Text>Voltar</Text>
-                        </TouchableOpacity>
+                        <View className="mt-4 gap-4">
+                            {ultimosJogos.length > 0 ? (
+                                ultimosJogos.map((partida) => (
+                                <UltimoJogo
+                                    key={partida.ID_partida}
+                                    data={partida.DT_partida}
+                                    nomeTime1={partida.time_um.NM_time}
+                                    nomeTime2={partida.time_dois.NM_time}
+                                    fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
+                                    fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
+                                    participantes={12}
+                                    golsTimeUm={partida.gols_time_um}
+                                    golsTimeDois={partida.gols_time_dois}
+                                    verMais={() => {}}
+                                />
+                                ))
+                            ) : (
+                                <Text className="text-color-body font-urbanist">
+                                Nenhum jogo encontradoo.
+                                </Text>
+                            )}
+                        </View>
                     </View>
                 </View>
             </ScrollView>
         </KeyboardAvoidingView>
+        <HomeBottomBar />
+        </View>
+    </SafeAreaView>
     )
 }

@@ -421,7 +421,7 @@ export default function CadastroTime() {
                 <View className="mt-4" />
 
                 <SelectInput
-                  label="Tipo de Sede/Campo"
+                  label="Tipo de Sede/Campo (Refrência de busca)"
                   semMargem={true}
                   data={opcoesSede as any}
                   value={selectedSede}

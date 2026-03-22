@@ -14,6 +14,7 @@ interface AuthContextData {
     saveUserInfo: (user: User) => Promise<void>;
     token: string;
     user: User;
+    loading: boolean;
 }
 
 interface User {
@@ -31,6 +32,7 @@ export default function AuthContextProvider({ children }: {readonly children: Re
         email: "",
         papeis: [],
     });
+    const [loading, setLoading] = useState(true);
 
     const loadStoragedData = useCallback(async () => {
         try {
@@ -52,6 +54,9 @@ export default function AuthContextProvider({ children }: {readonly children: Re
             }
         } catch (error) {
             console.error("Erro ao recuperar dados do AsyncStorage:", error);
+        }
+        finally {
+            setLoading(false);
         }
     }, []); 
 
@@ -114,7 +119,8 @@ export default function AuthContextProvider({ children }: {readonly children: Re
         saveUserInfo,
         token,
         user,
-    }), [signIn, signOut, saveUserInfo, token, user]);
+        loading,
+    }), [signIn, signOut, saveUserInfo, token, user, loading]);
 
     return (
         <AuthContext.Provider value={contextValue}>
