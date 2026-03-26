@@ -3,8 +3,8 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 const api = axios.create({
     //baseURL: 'https://back-futeba.onrender.com',
-    baseURL: "http://localhost:3100",
-    //baseURL: "http://192.168.68.60:3100",
+    //baseURL: "http://localhost:3100",
+    baseURL: "http://192.168.68.63:3100",
 });
 
 // Interceptor de requisição

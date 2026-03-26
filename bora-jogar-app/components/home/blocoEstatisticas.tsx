@@ -28,7 +28,7 @@ export default function BlocoEstatisticas({
                     <ImagemEstatistica/>
                 </View>
                 <View
-  style={{ width: 160, rowGap: 10, columnGap: 8 }}
+  style={{ width: 160, rowGap: 8, columnGap: 6 }}
   className="flex flex-row flex-wrap"
 >
                     <QuadradoEstatistico
