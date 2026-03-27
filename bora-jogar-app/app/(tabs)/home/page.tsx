@@ -130,7 +130,7 @@ export default function TelaInicial() {
 
                             <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
                         </View>
-                        <TouchableOpacity onPress={() => {}}> 
+                        <TouchableOpacity onPress={() => { router.push('/(tabs)/notificacoes/page') }}> 
                             {/* Ícone de notificação */}
                             <Feather name='bell' size={24} color={'white'}/>
                         </TouchableOpacity>

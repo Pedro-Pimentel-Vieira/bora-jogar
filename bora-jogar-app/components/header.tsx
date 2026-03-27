@@ -1,24 +1,29 @@
 import React from "react";
-import { Text, TouchableOpacity, View } from "react-native";
-import { ChevronLeft } from "lucide-react-native";
+import { Platform, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
+import Svg, { Path } from "react-native-svg";
+import { ArrowLeft } from "lucide-react-native";
 
 interface HeaderProps {
   titulo?: string;
-  mostrarVoltar?: boolean;
-  botaoDireita?: React.ReactNode;
-  onVoltar?: () => void;
+  mostrarVoltar?: boolean; // passar "mostrarVoltar" ao usar o componente na tela quando tiver o botão de voltar no header
+  onPressVoltar?: () => void;
+  textoDireita?: string;
+  onPressDireita?: () => void;
+  botaoDireita?: React.ReactNode; //passar "botaoDireita" ao usar o componente quando tiver um botão a direita do header
 }
 
 export default function Header({
   titulo = "",
   mostrarVoltar = false,
+  onPressVoltar,
+  textoDireita,
+  onPressDireita,
   botaoDireita,
-  onVoltar,
 }: HeaderProps) {
   function handleVoltar() {
-    if (onVoltar) {
-      onVoltar();
+    if (onPressVoltar) {
+      onPressVoltar();
       return;
     }
 
@@ -28,22 +33,32 @@ export default function Header({
   }
 
   return (
-    <View className="h-[64px] flex-row items-center justify-between px-4 bg-white">
-      <View className="w-[40px] items-start">
-        {mostrarVoltar ? (
-          <TouchableOpacity onPress={handleVoltar} className="p-1">
-            <ChevronLeft size={24} color="#000" />
+    <View
+      className={`flex-row items-center px-4 pb-4 ${
+        Platform.OS === "ios" ? "pt-8" : "pt-6"
+      }`}
+    >
+      <View className="flex-row items-center flex-1">
+        {mostrarVoltar && (
+          <TouchableOpacity onPress={handleVoltar} className="pl-2 pr-2 ">
+            <ArrowLeft color= "white" size={24} />
           </TouchableOpacity>
-        ) : null}
+        )}
+
+        <Text className="text-color-body font-urbanist font-bold text-[23px] pl-2">
+          {titulo}
+        </Text>
       </View>
 
-      <Text className="flex-1 text-center text-[20px] font-bold text-black">
-        {titulo}
-      </Text>
-
-      <View className="w-[40px] items-end">
-        {botaoDireita ? botaoDireita : null}
-      </View>
+      {botaoDireita ? (
+        <View className="ml-3 pr-4">{botaoDireita}</View>
+      ) : textoDireita ? (
+        <TouchableOpacity onPress={onPressDireita} className="ml-3">
+          <Text className="text-[#25C552] font-urbanist font-medium text-[15px] underline">
+            {textoDireita}
+          </Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
