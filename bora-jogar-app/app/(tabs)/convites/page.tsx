@@ -4,7 +4,7 @@ import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import { Info, MapPin } from "lucide-react-native";
 import { useEffect } from "react";
-import { Image, ScrollView, Text, View } from "react-native";
+import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Convite {
@@ -130,25 +130,36 @@ export default function TelaConvites() {
 					))}
 
 					<Text className="text-color-body font-urbanist font-bold text-xl mt-4">
-						Ultimos jogos
+						Últimos jogos
 					</Text>
 
 					<View className="mt-4 gap-4">
 						{ultimosJogos.length > 0 ? (
-							ultimosJogos.map((partida) => (
-								<UltimoJogo
-									key={partida.ID_partida}
-									data={partida.DT_partida}
-									nomeTime1={partida.time_um.NM_time}
-									nomeTime2={partida.time_dois.NM_time}
-									fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
-									fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
-									participantes={12}
-									golsTimeUm={partida.gols_time_um}
-									golsTimeDois={partida.gols_time_dois}
-									verMais={() => {}}
-								/>
-							))
+							<>
+								{ultimosJogos.map((partida) => (
+									<UltimoJogo
+										key={partida.ID_partida}
+										data={partida.DT_partida}
+										nomeTime1={partida.time_um.NM_time}
+										nomeTime2={partida.time_dois.NM_time}
+										fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
+										fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
+										participantes={12}
+										golsTimeUm={partida.gols_time_um}
+										golsTimeDois={partida.gols_time_dois}
+										verMais={() => {}}
+									/>
+								))}
+
+								<TouchableOpacity
+									className="bg-[#333333] border border-[#1E9E43] rounded-3xl py-3 items-center"
+									onPress={() => {}}
+								>
+									<Text className="text-white font-urbanist text-[15px]">
+										Visualizar todos
+									</Text>
+								</TouchableOpacity>
+							</>
 						) : (
 							<Text className="text-color-body font-urbanist">
 								Nenhum jogo encontrado.
