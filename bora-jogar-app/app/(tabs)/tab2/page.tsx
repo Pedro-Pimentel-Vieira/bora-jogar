@@ -13,8 +13,31 @@ import * as Yup from "yup";
 import Header from "@/components/header";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SlidersHorizontal } from "lucide-react-native";
+import SearchInput from "@/components/searchInput";
+import CardTime from "@/components/cardTime";
+
+interface Anexo {
+  id: number;
+  public_url?: string | null;
+}
+
+interface Time{
+    ID_time: number;
+    nomeTime: string;
+    anexo?: Anexo | null;
+    localizacao: string;
+    categoria: string;
+    jogadores: string
+
+}
 
 export default function Buscar() {
+    const [favorito, setFavorito] = useState(false);
+
+    function handleToggleFavorito() {
+        setFavorito((prev) => !prev);
+    }
+
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
             <KeyboardAvoidingView
@@ -27,7 +50,15 @@ export default function Buscar() {
                             <SlidersHorizontal size={24} color="#25C552" />
                         </TouchableOpacity>
                     }
-                    />
+                />
+                <SearchInput />
+                <CardTime 
+                    nomeTime = "Flu"
+                    favorito={favorito}
+                    onPressFavorito={handleToggleFavorito}
+                />
+
+                
                 
             </KeyboardAvoidingView>
         </SafeAreaView>
