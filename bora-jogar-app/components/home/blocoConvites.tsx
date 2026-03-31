@@ -54,7 +54,7 @@ export default function BlocoConvites({ convites }: BlocoConvitesProps) {
             {/* Imagem posicionada */}
             <View className='min-h-[120px] mt-4'>
                 {/* Imagem do background */}
-                <View className='absolute bottom-0 right-0'>
+                <View className='absolute bottom-0 right-0' pointerEvents="none">
                     <Image 
                         source={require('./../../assets/images/home/bola.png')} // Your image
                         className='w-[140px] h-[140px]'
