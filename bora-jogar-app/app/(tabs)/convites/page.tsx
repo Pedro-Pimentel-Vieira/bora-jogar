@@ -104,6 +104,14 @@ export default function TelaConvites() {
 	const { user } = useAuth();
 	const { team, fetchTeamResumo } = useTeam();
 
+	const obterFotoTime = (time: {
+		anexo?: { public_url?: string | null } | null;
+		Anexo?: { public_url?: string | null } | null;
+	}) => {
+		const anexoMaiusculo = time.Anexo;
+		return time.anexo?.public_url ?? anexoMaiusculo?.public_url ?? undefined;
+	};
+
 	useEffect(() => {
 		if (user?.ID_usuario && !team) {
 			fetchTeamResumo(user.ID_usuario);
@@ -155,8 +163,8 @@ export default function TelaConvites() {
 										data={partida.DT_partida}
 										nomeTime1={partida.time_um.NM_time}
 										nomeTime2={partida.time_dois.NM_time}
-										fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
-										fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
+										fotoTime1={obterFotoTime(partida.time_um)}
+										fotoTime2={obterFotoTime(partida.time_dois)}
 										participantes={12}
 										golsTimeUm={partida.gols_time_um}
 										golsTimeDois={partida.gols_time_dois}
