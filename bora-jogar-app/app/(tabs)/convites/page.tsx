@@ -25,6 +25,10 @@ interface TimeInfo {
 	NM_time: string;
 	anexo?: Anexo | null;
 	Anexo?: Anexo | null;
+	endereco?: {
+		cidade?: { cidade?: string | null } | null;
+		estado?: { estado?: string | null } | null;
+	} | null;
 }
 
 interface ConviteBruto {
@@ -51,6 +55,12 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 	const dataFormatada = Number.isNaN(dataPartida.getTime())
 		? "Data indisponível"
 		: dataPartida.toLocaleDateString("pt-BR");
+	const cidade = convite.time_enviou?.endereco?.cidade?.cidade;
+	const estado = convite.time_enviou?.endereco?.estado?.estado;
+	const localExibicao =
+		cidade && estado
+			? `${cidade}, ${estado}`
+			: cidade || estado || convite.local || "Local não informado";
 
 	return (
 		<View className="bg-[#333333] border border-[#4D4D4D] rounded-2xl p-3 mb-3">
@@ -75,7 +85,7 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 					<View className="flex-row items-center mt-1">
 						<MapPin size={13} color={verdeEscuro} />
 						<Text className="text-white/70 font-urbanist text-[13px] ml-1">
-							{convite.local || "Local não informado"}
+							{localExibicao}
 						</Text>
 					</View>
 
