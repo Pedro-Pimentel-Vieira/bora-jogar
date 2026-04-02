@@ -23,6 +23,7 @@ interface TimeInfo {
   cor_uniforme_um?: string;
   cor_uniforme_dois?: string;
   anexo?: Anexo | null;
+    Anexo?: Anexo | null;
 }
 
 interface ConviteBruto {
@@ -35,6 +36,8 @@ interface ConviteBruto {
   ID_time_recebeu: number;
   time_enviou: TimeInfo;
   time_recebeu: TimeInfo;
+    categoriaTimeEnviou?: string | null;
+    totalJogadoresTimeEnviou?: number | null;
 }
 
 interface BlocoConvitesProps {
@@ -66,31 +69,37 @@ export default function BlocoConvites({ convites }: BlocoConvitesProps) {
                 {/* Conteúdo */}
                 <View className='flex flex-col gap-4 mb-6'>
                     {convites.length > 0 ? (
-                        convites.slice(0, 3).map((convite) => (
-                        <View
-                            key={convite.ID_convite}
-                            className="items-center flex flex-row gap-2"
-                        >
-                            {convite.time_enviou?.anexo?.public_url ? (
-                            <Image
-                                source={{ uri: convite.time_enviou.anexo.public_url }}
-                                style={{ width: 34, height: 34, borderRadius: 17 }}
-                                resizeMode="cover"
-                            />
-                            ) : (
-                            <FontAwesome name="soccer-ball-o" size={34} color="white" />
-                            )}
+                        convites.slice(0, 3).map((convite) => {
+                            const fotoTimeEnviou =
+                                convite.time_enviou?.anexo?.public_url ??
+                                convite.time_enviou?.Anexo?.public_url;
 
-                            <Text
-                            className="text-color-body text-base font-normal font-urbanist"
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                            style={{ maxWidth: 180 }}
-                            >
-                            {convite.time_enviou.NM_time}
-                            </Text>
-                        </View>
-                        ))
+                            return (
+                                <View
+                                    key={convite.ID_convite}
+                                    className="items-center flex flex-row gap-2"
+                                >
+                                    {fotoTimeEnviou ? (
+                                        <Image
+                                            source={{ uri: fotoTimeEnviou }}
+                                            style={{ width: 34, height: 34, borderRadius: 17 }}
+                                            resizeMode="cover"
+                                        />
+                                    ) : (
+                                        <FontAwesome name="soccer-ball-o" size={34} color="white" />
+                                    )}
+
+                                    <Text
+                                        className="text-color-body text-base font-normal font-urbanist"
+                                        numberOfLines={1}
+                                        ellipsizeMode="tail"
+                                        style={{ maxWidth: 180 }}
+                                    >
+                                        {convite.time_enviou.NM_time}
+                                    </Text>
+                                </View>
+                            );
+                        })
                     ) : (
                         <Text className="text-color-body text-base font-normal font-urbanist">
                         Nenhum convite pendente.

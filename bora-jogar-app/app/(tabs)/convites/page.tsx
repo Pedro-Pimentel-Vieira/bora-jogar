@@ -2,87 +2,92 @@ import Header from "@/components/header";
 import UltimoJogo from "@/components/home/ultimoJogo";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
+import { FontAwesome } from "@expo/vector-icons";
 import { Info, MapPin } from "lucide-react-native";
 import { useEffect } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-interface Convite {
+interface Anexo {
 	id: number;
-	nomeEquipe: string;
-	cidade: string;
-	estado: string;
-	categoria: "Iniciante" | "Intermediario" | "Avancado";
-	quantidadeJogadores: number;
-	fotoEquipe: string;
+	file_path: string;
+	bucket_id: string;
+	public_url?: string | null;
+	width?: number | null;
+	height?: number | null;
+	format: string;
+	is_public: boolean;
+	NO_documento: string;
 }
 
-const convitesTeste: Convite[] = [
-	{
-		id: 1,
-		nomeEquipe: "Uniao FC",
-		cidade: "Sorocaba",
-		estado: "SP",
-		categoria: "Intermediario",
-		quantidadeJogadores: 9,
-		fotoEquipe:
-			"https://images.unsplash.com/photo-1526232761682-d26e03ac148e?auto=format&fit=crop&w=200&q=80",
-	},
-	{
-		id: 2,
-		nomeEquipe: "Real da Vila",
-		cidade: "Campinas",
-		estado: "SP",
-		categoria: "Avancado",
-		quantidadeJogadores: 11,
-		fotoEquipe:
-			"https://images.unsplash.com/photo-1517466787929-bc90951d0974?auto=format&fit=crop&w=200&q=80",
-	},
-	{
-		id: 3,
-		nomeEquipe: "Bola de Ouro",
-		cidade: "Curitiba",
-		estado: "PR",
-		categoria: "Intermediario",
-		quantidadeJogadores: 8,
-		fotoEquipe:
-			"https://images.unsplash.com/photo-1579952363873-27f3bade9f55?auto=format&fit=crop&w=200&q=80",
-	},
-];
+interface TimeInfo {
+	ID_time: number;
+	NM_time: string;
+	anexo?: Anexo | null;
+	Anexo?: Anexo | null;
+}
 
-function BlocoConvite({ convite }: { convite: Convite }) {
+interface ConviteBruto {
+	ID_convite: number;
+	DT_partida: string;
+	local: string;
+	aceito: boolean | null;
+	ocorreu: boolean;
+	ID_time_enviou: number;
+	ID_time_recebeu: number;
+	time_enviou: TimeInfo;
+	time_recebeu: TimeInfo;
+	categoriaTimeEnviou?: string | null;
+	totalJogadoresTimeEnviou?: number | null;
+}
+
+function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 	const verdeEscuro = "#1E9E43";
+	const fotoEquipe =
+		convite.time_enviou?.anexo?.public_url ??
+		convite.time_enviou?.Anexo?.public_url ??
+		"";
+	const dataPartida = new Date(convite.DT_partida);
+	const dataFormatada = Number.isNaN(dataPartida.getTime())
+		? "Data indisponível"
+		: dataPartida.toLocaleDateString("pt-BR");
 
 	return (
 		<View className="bg-[#333333] border border-[#4D4D4D] rounded-2xl p-3 mb-3">
 			<View className="flex-row items-center">
-				<Image
-					source={{ uri: convite.fotoEquipe }}
-					className="w-[50px] h-[50px] rounded-full"
-					resizeMode="cover"
-				/>
+				{fotoEquipe ? (
+					<Image
+						source={{ uri: fotoEquipe }}
+						className="w-[50px] h-[50px] rounded-full"
+						resizeMode="cover"
+					/>
+				) : (
+					<View className="w-[50px] h-[50px] rounded-full items-center justify-center bg-[#4D4D4D]">
+						<FontAwesome name="soccer-ball-o" size={20} color="white" />
+					</View>
+				)}
 
 				<View className="flex-1 ml-3">
 					<Text className="text-white font-urbanist text-[17px]">
-						{convite.nomeEquipe}
+						{convite.time_enviou?.NM_time ?? "Time não informado"}
 					</Text>
 
 					<View className="flex-row items-center mt-1">
 						<MapPin size={13} color={verdeEscuro} />
 						<Text className="text-white/70 font-urbanist text-[13px] ml-1">
-							{convite.cidade}, {convite.estado}
+							{convite.local || "Local não informado"}
 						</Text>
 					</View>
 
 					<View className="flex-row items-center mt-2">
 						<View className="rounded-md px-2 py-1" style={{ backgroundColor: verdeEscuro }}>
 							<Text className="text-white font-urbanist text-[12px]">
-								{convite.categoria}
+								{convite.categoriaTimeEnviou || "Categoria não informada"}
 							</Text>
 						</View>
 
 						<Text className="text-white font-urbanist text-[12px] ml-2">
-							{convite.quantidadeJogadores} jogadores
+							{convite.totalJogadoresTimeEnviou ?? 0} jogadores
 						</Text>
 					</View>
 				</View>
@@ -100,10 +105,12 @@ export default function TelaConvites() {
 	const { team, fetchTeamResumo } = useTeam();
 
 	useEffect(() => {
-		if (user?.ID_usuario) {
+		if (user?.ID_usuario && !team) {
 			fetchTeamResumo(user.ID_usuario);
 		}
-	}, [user?.ID_usuario, fetchTeamResumo]);
+	}, [user?.ID_usuario, team, fetchTeamResumo]);
+
+	const convitesPendentes = team?.convitesPendentes ?? [];
 
 	const ultimosJogos = [
 		...(team?.ultimasPartidasCasa ?? []),
@@ -125,9 +132,15 @@ export default function TelaConvites() {
 					showsVerticalScrollIndicator={false}
 					contentContainerStyle={{ paddingBottom: 20 }}
 				>
-					{convitesTeste.map((convite) => (
-						<BlocoConvite key={convite.id} convite={convite} />
-					))}
+					{convitesPendentes.length > 0 ? (
+						convitesPendentes.map((convite) => (
+							<BlocoConvite key={convite.ID_convite} convite={convite} />
+						))
+					) : (
+						<Text className="text-color-body font-urbanist mb-4">
+							Nenhum convite pendente.
+						</Text>
+					)}
 
 					<Text className="text-color-body font-urbanist font-bold text-xl mt-4">
 						Últimos jogos

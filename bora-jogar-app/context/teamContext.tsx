@@ -61,6 +61,8 @@ interface ConviteBruto {
   ID_time_recebeu: number;
   time_enviou: TimeInfo;
   time_recebeu: TimeInfo;
+  categoriaTimeEnviou?: string | null;
+  totalJogadoresTimeEnviou?: number | null;
 }
 
 interface PartidaResumo {
@@ -89,8 +91,6 @@ interface TeamResponse {
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
-  convitesRecebidos?: ConviteBruto[];
-  convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
 }
@@ -102,8 +102,6 @@ interface TeamData {
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
-  convitesRecebidos?: ConviteBruto[];
-  convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
 }
