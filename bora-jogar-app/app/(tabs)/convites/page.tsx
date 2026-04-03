@@ -3,6 +3,7 @@ import UltimoJogo from "@/components/home/ultimoJogo";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import { FontAwesome } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { Info, MapPin } from "lucide-react-native";
 import { useEffect, useState } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
@@ -70,6 +71,17 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 			: cidade || estado || convite.local || "Local não informado";
 
 	return (
+		<TouchableOpacity
+			activeOpacity={0.9}
+			onPress={() =>
+				router.push({
+					pathname: "/(tabs)/convites/info/page",
+					params: {
+						idConvite: String(convite.ID_convite),
+					},
+				})
+			}
+		>
 		<View className="relative bg-[#333333] border border-[#4D4D4D] rounded-2xl p-3 mb-3">
 			{mostrarInfoPartida && (
 				<View className="absolute top-12 right-2 z-50 pointer-events-none">
@@ -126,13 +138,17 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 					<TouchableOpacity
 						className="w-8 h-8 items-center justify-center"
 						hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-						onPress={() => setMostrarInfoPartida((valorAtual) => !valorAtual)}
+						onPress={(event) => {
+							event.stopPropagation();
+							setMostrarInfoPartida((valorAtual) => !valorAtual);
+						}}
 					>
 						<Info size={18} color={verdeEscuro} />
 					</TouchableOpacity>
 				</View>
 			</View>
 		</View>
+		</TouchableOpacity>
 	);
 }
 
