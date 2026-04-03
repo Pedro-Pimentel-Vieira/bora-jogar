@@ -4,7 +4,7 @@ import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import { FontAwesome } from "@expo/vector-icons";
 import { Info, MapPin } from "lucide-react-native";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Image, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -46,6 +46,7 @@ interface ConviteBruto {
 }
 
 function BlocoConvite({ convite }: { convite: ConviteBruto }) {
+	const [mostrarInfoPartida, setMostrarInfoPartida] = useState(false);
 	const verdeEscuro = "#1E9E43";
 	const fotoEquipe =
 		convite.time_enviou?.anexo?.public_url ??
@@ -55,6 +56,12 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 	const dataFormatada = Number.isNaN(dataPartida.getTime())
 		? "Data indisponível"
 		: dataPartida.toLocaleDateString("pt-BR");
+	const horaFormatada = Number.isNaN(dataPartida.getTime())
+		? "Horário indisponível"
+		: dataPartida.toLocaleTimeString("pt-BR", {
+			hour: "2-digit",
+			minute: "2-digit",
+		});
 	const cidade = convite.time_enviou?.endereco?.cidade?.cidade;
 	const estado = convite.time_enviou?.endereco?.estado?.estado;
 	const localExibicao =
@@ -63,7 +70,20 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 			: cidade || estado || convite.local || "Local não informado";
 
 	return (
-		<View className="bg-[#333333] border border-[#4D4D4D] rounded-2xl p-3 mb-3">
+		<View className="relative bg-[#333333] border border-[#4D4D4D] rounded-2xl p-3 mb-3">
+			{mostrarInfoPartida && (
+				<View className="absolute top-12 right-2 z-50 pointer-events-none">
+					<View className="bg-[#1E9E43] px-3 py-2 rounded-md min-w-[145px]">
+						<Text className="text-white font-urbanist text-[11px]">
+							{`Data: ${dataFormatada}`}
+						</Text>
+						<Text className="text-white font-urbanist text-[11px] mt-1">
+							{`Horário: ${horaFormatada}`}
+						</Text>
+					</View>
+				</View>
+			)}
+
 			<View className="flex-row items-center">
 				{fotoEquipe ? (
 					<Image
@@ -103,7 +123,13 @@ function BlocoConvite({ convite }: { convite: ConviteBruto }) {
 				</View>
 
 				<View className="self-start pl-2">
-					<Info size={18} color={verdeEscuro} />
+					<TouchableOpacity
+						className="w-8 h-8 items-center justify-center"
+						hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+						onPress={() => setMostrarInfoPartida((valorAtual) => !valorAtual)}
+					>
+						<Info size={18} color={verdeEscuro} />
+					</TouchableOpacity>
 				</View>
 			</View>
 		</View>
