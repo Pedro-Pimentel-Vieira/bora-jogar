@@ -26,7 +26,9 @@ interface TimeInfo {
   NM_patrono?: string;
   cor_uniforme_um?: string;
   cor_uniforme_dois?: string;
-  anexo?: Anexo | null;
+  Anexo?: Anexo | null;
+  categoria?: CategoriaInfo[];
+  endereco?: string | null;
 }
 
 interface ProximaPartidaBruta {
@@ -82,6 +84,7 @@ interface EstatisticasResumo {
   jogosSemSofrerGol: number;
 }
 
+
 interface TeamResponse {
   ID_time: number;
   NM_time: string;
@@ -93,6 +96,12 @@ interface TeamResponse {
   convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
+  favoritos?: TimeInfo[];
+}
+
+interface CategoriaInfo {
+  ID_categoria: number;
+  categoria: string;
 }
 
 interface TeamData {
@@ -106,6 +115,7 @@ interface TeamData {
   convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
+  favoritos?: TimeInfo[]; 
 }
 
 interface TeamContextData {
@@ -171,6 +181,7 @@ export function TeamProvider({
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
         convitesPendentes: data.convitesPendentes ?? [],
+        favoritos: data.favoritos ?? [],
         estatisticas: data.estatisticas ?? {
             totalPartidas: 0,
             totalGols: 0,

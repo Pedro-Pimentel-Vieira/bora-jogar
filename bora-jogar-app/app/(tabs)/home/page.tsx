@@ -23,7 +23,7 @@ interface Anexo {
 interface TimeItem {
   ID_time: number;
   NM_time: string;
-  anexo?: Anexo | null;
+  Anexo?: Anexo | null;
   totalPartidas?: number;
 }
 
@@ -143,8 +143,8 @@ export default function TelaInicial() {
                             data={team?.proximaPartida?.DT_partida ?? ""}
                             nomeTime1={team?.proximaPartida?.meuTime?.NM_time ?? ""}
                             nomeTime2={team?.proximaPartida?.adversario?.NM_time ?? ""}
-                            fotoTime1={team?.proximaPartida?.meuTime?.anexo?.public_url ?? ""}
-                            fotoTime2={team?.proximaPartida?.adversario?.anexo?.public_url ?? ""}
+                            fotoTime1={team?.proximaPartida?.meuTime?.Anexo?.public_url ?? ""}
+                            fotoTime2={team?.proximaPartida?.adversario?.Anexo?.public_url ?? ""}
                             participantes={12} // como vai ser a logica disso? talvez seja melhor não mostrar o número de participantes nesse card, já que pode ser uma partida entre times com número diferente de jogadores
                         />
 
@@ -187,8 +187,8 @@ export default function TelaInicial() {
                                     data={partida.DT_partida}
                                     nomeTime1={partida.time_um.NM_time}
                                     nomeTime2={partida.time_dois.NM_time}
-                                    fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
-                                    fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
+                                    fotoTime1={partida.time_um.Anexo?.public_url ?? undefined}
+                                    fotoTime2={partida.time_dois.Anexo?.public_url ?? undefined}
                                     participantes={12}
                                     golsTimeUm={partida.gols_time_um}
                                     golsTimeDois={partida.gols_time_dois}

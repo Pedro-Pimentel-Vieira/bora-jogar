@@ -43,60 +43,63 @@ interface BlocoConvitesProps {
 export default function BlocoConvites({ convites }: BlocoConvitesProps) {
     console.log("CONVITES BLOCO:", JSON.stringify(convites, null, 2));
     return (
-        <View className='w-full h-min-[260px] bg-color-background rounded-xl shadow-current shadow-2xl px-4 pt-4'>
-            {/* Header */}
+        <View className="w-full min-h-[260px] bg-color-background rounded-xl shadow-current shadow-2xl px-4 pt-4 relative overflow-hidden">
             <HeaderBloco
                 tipoBloco="Convites"
                 onPress={() => {}}
             />
 
-            {/* Imagem posicionada */}
-            <View className='min-h-[120px] mt-4'>
-                {/* Imagem do background */}
-                <View className='absolute bottom-0 right-0'>
-                    <Image 
-                        source={require('./../../assets/images/home/bola.png')} // Your image
-                        className='w-[140px] h-[140px]'
-                        resizeMode="contain"
-                    />
+            <View className="mt-4 min-h-[140px] relative">
+                {/* Imagem de fundo */}
+                <View className="absolute bottom-0 right-0">
+                <Image
+                    source={require("./../../assets/images/home/bola.png")}
+                    style={{
+                    position: "absolute",
+                    right: -40,
+                    bottom: -50,
+                    width: 280,
+                    height: 200,
+                    }}
+                    resizeMode="contain"
+                />
                 </View>
-                
 
                 {/* Conteúdo */}
-                <View className='flex flex-col gap-4 mb-6'>
-                    {convites.length > 0 ? (
-                        convites.slice(0, 3).map((convite) => (
-                        <View
-                            key={convite.ID_convite}
-                            className="items-center flex flex-row gap-2"
-                        >
-                            {convite.time_enviou?.anexo?.public_url ? (
-                            <Image
-                                source={{ uri: convite.time_enviou.anexo.public_url }}
-                                style={{ width: 34, height: 34, borderRadius: 17 }}
-                                resizeMode="cover"
-                            />
-                            ) : (
-                            <FontAwesome name="soccer-ball-o" size={34} color="white" />
-                            )}
+                <View className="flex flex-col gap-4 mb-6 pr-[95px]">
+                {convites.length > 0 ? (
+                    convites.slice(0, 3).map((convite) => (
+                    <View
+                        key={convite.ID_convite}
+                        className="items-center flex flex-row gap-2"
+                    >
+                        {convite.time_enviou?.anexo?.public_url ? (
+                        <Image
+                            source={{ uri: convite.time_enviou.anexo.public_url }}
+                            style={{ width: 34, height: 34, borderRadius: 17 }}
+                            resizeMode="cover"
+                        />
+                        ) : (
+                        <FontAwesome name="soccer-ball-o" size={34} color="white" />
+                        )}
 
-                            <Text
-                            className="text-color-body text-base font-normal font-urbanist"
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                            style={{ maxWidth: 180 }}
-                            >
-                            {convite.time_enviou.NM_time}
-                            </Text>
-                        </View>
-                        ))
-                    ) : (
-                        <Text className="text-color-body text-base font-normal font-urbanist">
-                        Nenhum convite pendente.
+                        <Text
+                        className="text-color-body text-base font-normal font-urbanist"
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        style={{ maxWidth: 180 }}
+                        >
+                        {convite.time_enviou.NM_time}
                         </Text>
-                    )}
+                    </View>
+                    ))
+                ) : (
+                    <Text className="text-color-body text-base font-normal font-urbanist">
+                    Nenhum convite pendente.
+                    </Text>
+                )}
                 </View>
             </View>
-        </View>
+            </View>
     )
 }

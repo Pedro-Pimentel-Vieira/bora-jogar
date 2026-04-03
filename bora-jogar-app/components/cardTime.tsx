@@ -1,5 +1,5 @@
 import React from "react";
-import { Platform, Text, TouchableOpacity, View } from "react-native";
+import { Image, Platform, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import { User, Heart, MapPin } from "lucide-react-native";
 
@@ -11,6 +11,7 @@ interface CardProps {
     jogadores?: string;
     favorito?: boolean;
     onPressFavorito?: () => void;
+    onPress?: () => void;
 }
 
 export default function CardTime({
@@ -20,21 +21,33 @@ export default function CardTime({
     categoria = "",
     jogadores ="",
     favorito = false,
-    onPressFavorito, 
+    onPressFavorito,
+    onPress, 
 }: CardProps) {
     return(
-        <View className="flex flex-row items-center w-full gap-4 p-4">
-            <View className="rounded-full bg-white py-3 px-3">
-                <User size={22} />
+        <TouchableOpacity onPress={onPress} activeOpacity={0.9}>
+        <View className="flex flex-row items-center w-full gap-4 p-2">
+            <View className="w-[48px] h-[48px] rounded-full bg-white overflow-hidden items-center justify-center">
+                {fotoTime ? (
+                <Image
+                    source={{ uri: fotoTime }}
+                    style={{ width: 48, height: 48 }}
+                    resizeMode="cover"
+                />
+                ) : (
+                <User size={22} color="#222" />
+                )}
             </View>
             <View className="flex-1 flex-row justify-between items-center">
-                <View className="flex flex-col gap-1">
-                    <Text className="text-color-body font-urbanist text-lg">
+                <View className="flex flex-col gap-1 flex-1 mr-3">
+                    <Text className="text-color-body font-urbanist text-lg" 
+                    numberOfLines={1}
+                    ellipsizeMode="tail">
                         {nomeTime}
                     </Text>
                     <View className="flex flex-row gap-1 -ml-0.5 items-center mb-1">
                         <MapPin color="#25C552" size={18} />
-                        <Text className="text-color-body font-urbanist ">
+                        <Text className="text-color-body font-urbanist">
                             {localizacao}
                         </Text>
                     </View>
@@ -44,7 +57,7 @@ export default function CardTime({
                                 {categoria}
                             </Text>
                         </View>
-                        <Text className="text-color-body font-urbanist text-sm">
+                        <Text className="text-color-body font-urbanist text-sm" numberOfLines={1} ellipsizeMode="tail">
                             {jogadores}
                         </Text>
                     </View>
@@ -62,5 +75,6 @@ export default function CardTime({
                 </TouchableOpacity>
             </View>
         </View>
+        </TouchableOpacity>
     );
 }
