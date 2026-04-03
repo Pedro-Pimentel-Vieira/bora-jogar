@@ -1,7 +1,5 @@
-import { Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { router } from "expo-router";
-import { Path, Svg } from "react-native-svg";
-import { use, useEffect, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useState } from "react";
 import api from "@/services/axios";
 import { useAuth } from "@/context/authContext";
 import Header from "@/components/header";
@@ -54,10 +52,18 @@ export default function TelaNotificacoes() {
     const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
 
     async function carregarNotificacoes() {
+        if (!user.ID_usuario) return;
+
         setLoading(true);
         try {
-            const response = await api.get<NotificacoesResponse>(`notificacao/usuario/${user.ID_usuario}`);
-            setNotificacoes(response.data.notificacao_usuario || []);
+            const response = await api.get<NotificacoesResponse | Notificacao[]>(`/notificacao/usuario/${user.ID_usuario}`);
+            const data = response.data;
+
+            if (Array.isArray(data)) {
+                setNotificacoes(data);
+            } else {
+                setNotificacoes(data?.notificacao_usuario ?? []);
+            }
         } catch (error) {
             console.error("Erro ao carregar notificações:", error);
             setNotificacoes([]);
