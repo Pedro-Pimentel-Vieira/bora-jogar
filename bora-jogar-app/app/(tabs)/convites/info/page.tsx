@@ -1,5 +1,7 @@
+import BlocoConvite, { ConviteCardData } from "@/components/convites/blocoConvite";
 import Header from "@/components/header";
 import { useAuth } from "@/context/authContext";
+import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
@@ -16,10 +18,26 @@ interface Notificacao {
 	ID_usuario: number;
 	ID_convite?: number | null;
 	convite?: {
+		ID_convite?: number;
+		DT_partida?: string | null;
+		local?: string | null;
 		aceito?: boolean | null;
+		categoriaTimeEnviou?: string | null;
+		totalJogadoresTimeEnviou?: number | null;
 		time_enviou?: {
 			NM_time?: string;
 			Nm_time?: string;
+			ID_categoria?: number | null;
+			Categoria?: {
+				ID_categoria?: number;
+				categoria?: string | null;
+			} | null;
+			anexo?: { public_url?: string | null } | null;
+			Anexo?: { public_url?: string | null } | null;
+			endereco?: {
+				cidade?: { cidade?: string | null } | null;
+				estado?: { estado?: string | null } | null;
+			} | null;
 		};
 	};
 }
@@ -68,6 +86,7 @@ function BlocoNotificacaoConvite({ notificacao }: { notificacao: Notificacao }) 
 
 export default function TelaInfoConvite() {
 	const { user } = useAuth();
+	const { team, fetchTeamResumo } = useTeam();
 	const { notificacao, idNotificacao, ID_notificacao, idConvite, ID_convite } = useLocalSearchParams<{
 		notificacao?: string;
 		idNotificacao?: string;
@@ -88,6 +107,50 @@ export default function TelaInfoConvite() {
 			return null;
 		}
 	}, [notificacao]);
+
+	const idConviteNumerico = useMemo(() => {
+		const id = Number(idConvite ?? ID_convite);
+		return Number.isNaN(id) ? null : id;
+	}, [idConvite, ID_convite]);
+
+	const conviteDoResumo = useMemo(() => {
+		if (!team?.convitesPendentes?.length || !idConviteNumerico) return null;
+
+		return team.convitesPendentes.find((item) => item.ID_convite === idConviteNumerico) ?? null;
+	}, [team?.convitesPendentes, idConviteNumerico]);
+
+	const conviteParaExibir = useMemo<ConviteCardData | null>(() => {
+		if (conviteDoResumo) {
+			return conviteDoResumo as ConviteCardData;
+		}
+
+		if (!notificacaoConvite) return null;
+
+		const idConviteRecebido = Number(idConvite ?? ID_convite);
+		const idConviteFinal =
+			notificacaoConvite.ID_convite ??
+			notificacaoConvite.convite?.ID_convite ??
+			(Number.isNaN(idConviteRecebido) ? null : idConviteRecebido);
+
+		if (!idConviteFinal) return null;
+
+		return {
+			ID_convite: idConviteFinal,
+			DT_partida: notificacaoConvite.convite?.DT_partida,
+			local: notificacaoConvite.convite?.local,
+			time_enviou: notificacaoConvite.convite?.time_enviou,
+			categoriaTimeEnviou:
+				notificacaoConvite.convite?.categoriaTimeEnviou ??
+				notificacaoConvite.convite?.time_enviou?.Categoria?.categoria,
+			totalJogadoresTimeEnviou: notificacaoConvite.convite?.totalJogadoresTimeEnviou,
+		};
+	}, [conviteDoResumo, notificacaoConvite, idConvite, ID_convite]);
+
+	useEffect(() => {
+		if (user?.ID_usuario && !team) {
+			fetchTeamResumo(user.ID_usuario);
+		}
+	}, [user?.ID_usuario, team, fetchTeamResumo]);
 
 	useEffect(() => {
 		async function carregarNotificacao() {
@@ -133,8 +196,19 @@ export default function TelaInfoConvite() {
 				<View className="px-4 pt-4">
 					{loading ? (
 						<Text className="text-white/60 font-urbanist text-base">Carregando...</Text>
-					) : notificacaoConvite ? (
-						<BlocoNotificacaoConvite notificacao={notificacaoConvite} />
+					) : notificacaoConvite || conviteParaExibir ? (
+						<>
+							{notificacaoConvite && <BlocoNotificacaoConvite notificacao={notificacaoConvite} />}
+							{conviteParaExibir && (
+								<View className={notificacaoConvite ? "mt-4" : undefined}>
+									<BlocoConvite
+										convite={conviteParaExibir}
+										clicavel={false}
+										mostrarBotaoInfo={false}
+									/>
+								</View>
+							)}
+						</>
 					) : (
 						<Text className="text-white/60 font-urbanist text-base">
 							Notificação de convite não encontrada.
