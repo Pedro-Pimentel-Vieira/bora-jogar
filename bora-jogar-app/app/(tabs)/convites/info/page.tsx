@@ -215,15 +215,15 @@ export default function TelaInfoConvite() {
 						</Text>
 					)}
 
-					<View className="items-center mt-1">
-						<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl px-3 h-[60px] min-w-[188px] items-center justify-center overflow-hidden">
-							<View className="w-full flex-row items-center justify-start px-1">
+					<View className="items-center mt-3">
+						<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl  h-[60px] w-[228px] items-center justify-center overflow-hidden">
+							<View className="flex-row items-center justify-center h-full">
 								<Image
 									source={require("../../../../assets/images/zap.png")}
-									className="w-8 h-8 rounded-full"
-									resizeMode="cover"
+									className="w-6 h-6 rounded-full self-center"
+									resizeMode="contain"
 								/>
-								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] ml-2">
+								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] leading-[22px]">
 									Fale com o time
 								</Text>
 							</View>
