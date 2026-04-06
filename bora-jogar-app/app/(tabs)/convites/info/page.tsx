@@ -5,7 +5,7 @@ import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Image, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -214,6 +214,21 @@ export default function TelaInfoConvite() {
 							Notificação de convite não encontrada.
 						</Text>
 					)}
+
+					<View className="items-center mt-1">
+						<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl px-3 h-[60px] min-w-[188px] items-center justify-center overflow-hidden">
+							<View className="w-full flex-row items-center justify-start px-1">
+								<Image
+									source={require("../../../../assets/images/zap.png")}
+									className="w-8 h-8 rounded-full"
+									resizeMode="cover"
+								/>
+								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] ml-2">
+									Fale com o time
+								</Text>
+							</View>
+						</View>
+					</View>
 				</View>
 			</View>
 		</SafeAreaView>
