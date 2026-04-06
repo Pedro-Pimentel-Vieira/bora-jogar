@@ -27,6 +27,9 @@ export interface ConviteCardData {
 	ID_convite: number;
 	DT_partida?: string | null;
 	local?: string | null;
+	modalidade?: {
+		modalidade?: string | null;
+	} | null;
 	time_enviou?: TimeInfo | null;
 	categoriaTimeEnviou?: string | null;
 	totalJogadoresTimeEnviou?: number | null;

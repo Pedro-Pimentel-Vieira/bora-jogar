@@ -1,9 +1,12 @@
 import BlocoConvite, { ConviteCardData } from "@/components/convites/blocoConvite";
+import ItemDetalhePartida from "@/components/convites/itemDetalhePartida";
 import Header from "@/components/header";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams } from "expo-router";
+import { Calendar, Clock, MapPin } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
 import { Image, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -138,6 +141,7 @@ export default function TelaInfoConvite() {
 			ID_convite: idConviteFinal,
 			DT_partida: notificacaoConvite.convite?.DT_partida,
 			local: notificacaoConvite.convite?.local,
+			modalidade: null,
 			time_enviou: notificacaoConvite.convite?.time_enviou,
 			categoriaTimeEnviou:
 				notificacaoConvite.convite?.categoriaTimeEnviou ??
@@ -145,6 +149,45 @@ export default function TelaInfoConvite() {
 			totalJogadoresTimeEnviou: notificacaoConvite.convite?.totalJogadoresTimeEnviou,
 		};
 	}, [conviteDoResumo, notificacaoConvite, idConvite, ID_convite]);
+
+	const dataPartida = conviteParaExibir?.DT_partida ? new Date(conviteParaExibir.DT_partida) : null;
+	const dataValida = dataPartida && !Number.isNaN(dataPartida.getTime());
+	const dataDetalhe = dataValida
+		? dataPartida.toLocaleDateString("pt-BR")
+		: "Data nao informada";
+	const horarioDetalhe = dataValida
+		? dataPartida.toLocaleTimeString("pt-BR", {
+			hour: "2-digit",
+			minute: "2-digit",
+		})
+		: "Horario nao informado";
+	const localDetalhe = conviteParaExibir?.local ?? "Local nao informado";
+	const modalidadeDetalhe = conviteParaExibir?.modalidade?.modalidade ?? "Modalidade nao informada";
+
+	const notificacaoParaExibir = useMemo<Notificacao | null>(() => {
+		if (notificacaoConvite) return notificacaoConvite;
+		if (!conviteParaExibir) return null;
+
+		return {
+			ID_notificacao: -1,
+			mensagem: "Convite de partida",
+			leitura: false,
+			data_hora: conviteParaExibir.DT_partida ?? new Date().toISOString(),
+			role: "convite",
+			status: null,
+			ID_usuario: user?.ID_usuario ?? 0,
+			ID_convite: conviteParaExibir.ID_convite,
+			convite: {
+				ID_convite: conviteParaExibir.ID_convite,
+				DT_partida: conviteParaExibir.DT_partida,
+				local: conviteParaExibir.local,
+				aceito: null,
+				categoriaTimeEnviou: conviteParaExibir.categoriaTimeEnviou,
+				totalJogadoresTimeEnviou: conviteParaExibir.totalJogadoresTimeEnviou,
+				time_enviou: conviteParaExibir.time_enviou ?? undefined,
+			},
+		};
+	}, [notificacaoConvite, conviteParaExibir, user?.ID_usuario]);
 
 	useEffect(() => {
 		if (user?.ID_usuario && !team) {
@@ -198,9 +241,9 @@ export default function TelaInfoConvite() {
 						<Text className="text-white/60 font-urbanist text-base">Carregando...</Text>
 					) : notificacaoConvite || conviteParaExibir ? (
 						<>
-							{notificacaoConvite && <BlocoNotificacaoConvite notificacao={notificacaoConvite} />}
+							{notificacaoParaExibir && <BlocoNotificacaoConvite notificacao={notificacaoParaExibir} />}
 							{conviteParaExibir && (
-								<View className={notificacaoConvite ? "mt-4" : undefined}>
+								<View className={notificacaoParaExibir ? "mt-4" : undefined}>
 									<BlocoConvite
 										convite={conviteParaExibir}
 										clicavel={false}
@@ -215,7 +258,7 @@ export default function TelaInfoConvite() {
 						</Text>
 					)}
 
-					<View className="items-center mt-3">
+					<View className="items-center mt-2">
 						<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl  h-[60px] w-[228px] items-center justify-center overflow-hidden">
 							<View className="flex-row items-center justify-center h-full">
 								<Image
@@ -223,11 +266,38 @@ export default function TelaInfoConvite() {
 									className="w-6 h-6 rounded-full self-center"
 									resizeMode="contain"
 								/>
-								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] leading-[22px]">
+								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] leading-[22px] mr-5">
 									Fale com o time
 								</Text>
 							</View>
 						</View>
+					</View>
+
+					<View className="mt-5">
+						<Text className="text-white font-urbanist text-[22px] mb-3">
+							Detalhes da Partida
+						</Text>
+
+						<ItemDetalhePartida
+							titulo="Data"
+							valor={dataDetalhe}
+							icone={<Calendar size={16} color="#1E9E43" />}
+						/>
+						<ItemDetalhePartida
+							titulo="Horario"
+							valor={horarioDetalhe}
+							icone={<Clock size={16} color="#1E9E43" />}
+						/>
+						<ItemDetalhePartida
+							titulo="Local"
+							valor={localDetalhe}
+							icone={<MapPin size={16} color="#1E9E43" />}
+						/>
+						<ItemDetalhePartida
+							titulo="Modalidade"
+							valor={modalidadeDetalhe}
+							icone={<Ionicons name="football-outline" size={16} color="#1E9E43" />}
+						/>
 					</View>
 				</View>
 			</View>
