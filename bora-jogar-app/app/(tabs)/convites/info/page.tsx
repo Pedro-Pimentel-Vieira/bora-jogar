@@ -1,4 +1,5 @@
 import BlocoConvite, { ConviteCardData } from "@/components/convites/blocoConvite";
+import BlocoJogador, { JogadorData } from "@/components/convites/blocoJogador";
 import ItemDetalhePartida from "@/components/convites/itemDetalhePartida";
 import Header from "@/components/header";
 import { useAuth } from "@/context/authContext";
@@ -138,7 +139,7 @@ function BlocoEstatisticasTime({ estatisticas }: { estatisticas: EstatisticasTim
 								{item.label}
 							</Text>
 						</View>
-						<Text className="text-white font-urbanist font-bold text-lg">
+						<Text className="text-white font-urbanist text-lg">
 							{item.value}
 						</Text>
 					</View>
@@ -163,6 +164,8 @@ export default function TelaInfoConvite() {
 	const [notificacaoConvite, setNotificacaoConvite] = useState<Notificacao | null>(null);
 	const [estatisticas, setEstatisticas] = useState<EstatisticasTime | null>(null);
 	const [loadingEstatisticas, setLoadingEstatisticas] = useState(false);
+	const [jogadores, setJogadores] = useState<JogadorData[]>([]);
+	const [loadingJogadores, setLoadingJogadores] = useState(false);
 
 	const notificacaoDoParametro = useMemo(() => {
 		if (!notificacao) return null;
@@ -316,6 +319,27 @@ export default function TelaInfoConvite() {
 		carregarEstatisticas();
 	}, [conviteParaExibir?.time_enviou?.ID_time]);
 
+	useEffect(() => {
+		async function carregarJogadores() {
+			const idTime = conviteParaExibir?.time_enviou?.ID_time;
+			
+			if (!idTime) return;
+
+			setLoadingJogadores(true);
+			try {
+				const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
+				setJogadores(response.data || []);
+			} catch (error) {
+				console.error("Erro ao carregar jogadores do time:", error);
+				setJogadores([]);
+			} finally {
+				setLoadingJogadores(false);
+			}
+		}
+
+		carregarJogadores();
+	}, [conviteParaExibir?.time_enviou?.ID_time]);
+
 	return (
 		<SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
 			<View className="flex-1 bg-[#333333]">
@@ -400,6 +424,33 @@ export default function TelaInfoConvite() {
 							</View>
 						) : (
 							<BlocoEstatisticasTime estatisticas={estatisticas} />
+						)}
+					</View>
+
+					{/* Seção de Jogadores */}
+					<View className="mt-6 mb-8">
+						<Text className="text-white font-urbanist text-[22px] mb-3">
+							Jogadores
+						</Text>
+
+						{loadingJogadores ? (
+							<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl p-4">
+								<Text className="text-white/60 font-urbanist text-base text-center">
+									Carregando jogadores...
+								</Text>
+							</View>
+						) : !jogadores || jogadores.length === 0 ? (
+							<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl p-4">
+								<Text className="text-white/60 font-urbanist text-base text-center">
+									Nenhum jogador encontrado
+								</Text>
+							</View>
+						) : (
+							<View className="flex-col">
+								{jogadores.map((jogador, index) => (
+									<BlocoJogador key={jogador.ID_jogador || index} jogador={jogador} />
+								))}
+							</View>
 						)}
 					</View>
 				</View>
