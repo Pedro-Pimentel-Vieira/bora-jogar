@@ -5,10 +5,13 @@ import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
+import Octicons from "@expo/vector-icons/Octicons";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Calendar, Clock, MapPin } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Text, View } from "react-native";
+import { Image, Text, View, ScrollView } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -28,6 +31,7 @@ interface Notificacao {
 		categoriaTimeEnviou?: string | null;
 		totalJogadoresTimeEnviou?: number | null;
 		time_enviou?: {
+			ID_time?: number;
 			NM_time?: string;
 			Nm_time?: string;
 			ID_categoria?: number | null;
@@ -47,6 +51,20 @@ interface Notificacao {
 
 interface NotificacoesResponse {
 	notificacao_usuario: Notificacao[];
+}
+
+interface EstatisticasTime {
+	ID_estatistica: number;
+	ID_time: number;
+	jogos: number;
+	vitorias: number;
+	derrotas: number;
+	gols_pro: number;
+	gols_contra: number;
+	jogos_sem_sofrer: number;
+	jogos_sem_marcar: number;
+	cartoes_vermelhos: number;
+	cartoes_amarelos: number;
 }
 
 function BlocoNotificacaoConvite({ notificacao }: { notificacao: Notificacao }) {
@@ -87,6 +105,49 @@ function BlocoNotificacaoConvite({ notificacao }: { notificacao: Notificacao }) 
 	);
 }
 
+function BlocoEstatisticasTime({ estatisticas }: { estatisticas: EstatisticasTime | null }) {
+	if (!estatisticas) {
+		return (
+			<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl p-4">
+				<Text className="text-white/60 font-urbanist text-base text-center">
+					Estatísticas não disponíveis
+				</Text>
+			</View>
+		);
+	}
+
+	const empates = estatisticas.jogos - estatisticas.vitorias - estatisticas.derrotas;
+
+	const estatisticasData = [
+		{ label: "Partidas", value: estatisticas.jogos, icon: <MaterialIcons name="sports" size={24} color="#1E9E43" /> },
+		{ label: "Vitórias", value: estatisticas.vitorias, icon: <Octicons name="trophy" size={24} color="#1E9E43" /> },
+		{ label: "Empates", value: empates, icon: <MaterialIcons name="polyline" size={24} color="#1E9E43" /> },
+		{ label: "Derrotas", value: estatisticas.derrotas, icon: <MaterialCommunityIcons name="thumb-down-outline" size={24} color="#1E9E43" /> },
+		{ label: "Gols Marcados", value: estatisticas.gols_pro, icon: <Ionicons name="football-outline" size={24} color="#1E9E43" /> },
+		{ label: "Gols Sofridos", value: estatisticas.gols_contra, icon: <MaterialIcons name="scoreboard" size={24} color="#1E9E43" /> },
+	];
+
+	return (
+		<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl p-4">
+			<View className="flex-col">
+				{estatisticasData.map((item, index) => (
+					<View key={index} className="flex-row items-center justify-between py-2 mb-2 border-b border-[#4A4A4A]">
+						<View className="flex-row items-center">
+							{item.icon}
+							<Text className="text-white/60 font-urbanist text-base ml-3">
+								{item.label}
+							</Text>
+						</View>
+						<Text className="text-white font-urbanist font-bold text-lg">
+							{item.value}
+						</Text>
+					</View>
+				))}
+			</View>
+		</View>
+	);
+}
+
 export default function TelaInfoConvite() {
 	const { user } = useAuth();
 	const { team, fetchTeamResumo } = useTeam();
@@ -100,6 +161,8 @@ export default function TelaInfoConvite() {
 
 	const [loading, setLoading] = useState(false);
 	const [notificacaoConvite, setNotificacaoConvite] = useState<Notificacao | null>(null);
+	const [estatisticas, setEstatisticas] = useState<EstatisticasTime | null>(null);
+	const [loadingEstatisticas, setLoadingEstatisticas] = useState(false);
 
 	const notificacaoDoParametro = useMemo(() => {
 		if (!notificacao) return null;
@@ -231,12 +294,35 @@ export default function TelaInfoConvite() {
 		carregarNotificacao();
 	}, [user?.ID_usuario, notificacaoDoParametro, idNotificacao, ID_notificacao, idConvite, ID_convite]);
 
+	useEffect(() => {
+		async function carregarEstatisticas() {
+			// Obter o ID do time que enviou o convite
+			const idTime = conviteParaExibir?.time_enviou?.ID_time;
+			
+			if (!idTime) return;
+
+			setLoadingEstatisticas(true);
+			try {
+				const response = await api.get<EstatisticasTime>(`/time/estatisticas/${idTime}`);
+				setEstatisticas(response.data);
+			} catch (error) {
+				console.error("Erro ao carregar estatísticas do time:", error);
+				setEstatisticas(null);
+			} finally {
+				setLoadingEstatisticas(false);
+			}
+		}
+
+		carregarEstatisticas();
+	}, [conviteParaExibir?.time_enviou?.ID_time]);
+
 	return (
 		<SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
 			<View className="flex-1 bg-[#333333]">
 				<Header titulo="Convites" mostrarVoltar />
 
-				<View className="px-4 pt-4">
+				<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+					<View className="px-4 pt-4 pb-6">
 					{loading ? (
 						<Text className="text-white/60 font-urbanist text-base">Carregando...</Text>
 					) : notificacaoConvite || conviteParaExibir ? (
@@ -299,7 +385,25 @@ export default function TelaInfoConvite() {
 							icone={<Ionicons name="football-outline" size={16} color="#1E9E43" />}
 						/>
 					</View>
+
+					{/* Seção de Estatísticas do Time */}
+					<View className="mt-6">
+						<Text className="text-white font-urbanist text-[22px] mb-3">
+							Estatísticas do Time
+						</Text>
+
+						{loadingEstatisticas ? (
+							<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl p-4">
+								<Text className="text-white/60 font-urbanist text-base text-center">
+									Carregando estatísticas...
+								</Text>
+							</View>
+						) : (
+							<BlocoEstatisticasTime estatisticas={estatisticas} />
+						)}
+					</View>
 				</View>
+				</ScrollView>
 			</View>
 		</SafeAreaView>
 	);

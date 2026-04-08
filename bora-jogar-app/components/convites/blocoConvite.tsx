@@ -8,6 +8,7 @@ interface Anexo {
 }
 
 interface TimeInfo {
+	ID_time?: number;
 	NM_time?: string;
 	Nm_time?: string;
 	ID_categoria?: number | null;
