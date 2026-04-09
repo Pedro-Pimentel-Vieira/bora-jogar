@@ -1,4 +1,5 @@
 import { FontAwesome } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React from "react";
 import { View, Text, Image } from "react-native";
 import HeaderBloco from "./headerBloco";
@@ -46,7 +47,7 @@ export default function BlocoConvites({ convites }: BlocoConvitesProps) {
         <View className="w-full min-h-[260px] bg-color-background rounded-xl shadow-current shadow-2xl px-4 pt-4 relative overflow-hidden">
             <HeaderBloco
                 tipoBloco="Convites"
-                onPress={() => {}}
+                onPress={() => router.push("/(tabs)/convites/page")}
             />
 
             <View className="mt-4 min-h-[140px] relative">
