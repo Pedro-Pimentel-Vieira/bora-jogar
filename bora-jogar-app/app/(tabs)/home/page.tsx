@@ -128,7 +128,9 @@ export default function TelaInicial() {
                                 <FontAwesome name="user-circle-o" size={38} color="white" />
                             )}
 
-                            <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
+                            <View>
+                                <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
+                            </View>
                         </View>
                         <TouchableOpacity onPress={() => { router.push('/(tabs)/notificacoes/page') }}> 
                             {/* Ícone de notificação */}
@@ -145,7 +147,7 @@ export default function TelaInicial() {
                             nomeTime2={team?.proximaPartida?.adversario?.NM_time ?? ""}
                             fotoTime1={team?.proximaPartida?.meuTime?.Anexo?.public_url ?? ""}
                             fotoTime2={team?.proximaPartida?.adversario?.Anexo?.public_url ?? ""}
-                            participantes={12} // como vai ser a logica disso? talvez seja melhor não mostrar o número de participantes nesse card, já que pode ser uma partida entre times com número diferente de jogadores
+                            participantes={team?.totalJogadores ?? 0}
                         />
 
                         {/* Bloco de convites */}
@@ -189,7 +191,7 @@ export default function TelaInicial() {
                                     nomeTime2={partida.time_dois.NM_time}
                                     fotoTime1={partida.time_um.Anexo?.public_url ?? undefined}
                                     fotoTime2={partida.time_dois.Anexo?.public_url ?? undefined}
-                                    participantes={12}
+                                    participantes={team?.totalJogadores ?? 0}
                                     golsTimeUm={partida.gols_time_um}
                                     golsTimeDois={partida.gols_time_dois}
                                     verMais={() => {}}

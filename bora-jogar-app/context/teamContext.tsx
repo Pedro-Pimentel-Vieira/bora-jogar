@@ -29,6 +29,7 @@ interface TimeInfo {
   Anexo?: Anexo | null;
   categoria?: CategoriaInfo[];
   endereco?: string | null;
+  totalJogadores?: number;
 }
 
 interface ProximaPartidaBruta {
@@ -89,6 +90,7 @@ interface TeamResponse {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  totalJogadores?: number;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
@@ -108,6 +110,7 @@ interface TeamData {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  totalJogadores?: number;
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
@@ -177,6 +180,7 @@ export function TeamProvider({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
         anexo: data.anexo ?? null,
+        totalJogadores: data.totalJogadores ?? 0,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],

@@ -34,6 +34,7 @@ interface Time {
   Anexo?: Anexo | null;
   anexo?: Anexo | null;
   totalPartidas?: number;
+  totalJogadores?: number;
   endereco?: string;
   categoria?: categoria[];
   Categoria?: string;
@@ -135,7 +136,7 @@ export default function Buscar() {
       return [time, ...semDuplicado].slice(0, 5);
     });
 
-    // router.push(`/alguma-rota/${time.ID_time}`);
+    // depois botar um router.push aqui para levar a tela do time
   }
 
   async function handleToggleFavorito(idTime: number) {
@@ -204,7 +205,7 @@ export default function Buscar() {
                 time.Categoria ||
                 "Categoria não informada"
             }
-            jogadores="12 jogadores"
+            jogadores={`${time.totalJogadores ?? 0} ${(time.totalJogadores ?? 0) === 1 ? "jogador" : "jogadores"}`}
             favorito={favoritos.includes(time.ID_time)}
             onPressFavorito={() => handleToggleFavorito(time.ID_time)}
             onPress={() => handleAbrirTime(time)}
