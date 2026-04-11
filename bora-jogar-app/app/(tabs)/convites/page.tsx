@@ -142,8 +142,8 @@ export default function TelaConvites() {
 										data={partida.DT_partida}
 										nomeTime1={partida.time_um.NM_time}
 										nomeTime2={partida.time_dois.NM_time}
-										fotoTime1={partida.time_um.anexo?.public_url ?? undefined}
-										fotoTime2={partida.time_dois.anexo?.public_url ?? undefined}
+										fotoTime1={partida.time_um.Anexo?.public_url ?? undefined}
+										fotoTime2={partida.time_dois.Anexo?.public_url ?? undefined}
 										participantes={12}
 										golsTimeUm={partida.gols_time_um}
 										golsTimeDois={partida.gols_time_dois}

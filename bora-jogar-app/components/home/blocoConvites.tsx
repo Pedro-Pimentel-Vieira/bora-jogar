@@ -22,6 +22,7 @@ interface TimeInfo {
   NM_patrono?: string;
   cor_uniforme_um?: string;
   cor_uniforme_dois?: string;
+  Anexo?: Anexo | null;
   anexo?: Anexo | null;
 }
 
@@ -42,7 +43,6 @@ interface BlocoConvitesProps {
 }
 
 export default function BlocoConvites({ convites }: BlocoConvitesProps) {
-    console.log("CONVITES BLOCO:", JSON.stringify(convites, null, 2));
     return (
         <View className="w-full min-h-[260px] bg-color-background rounded-xl shadow-current shadow-2xl px-4 pt-4 relative overflow-hidden">
             <HeaderBloco
@@ -74,9 +74,17 @@ export default function BlocoConvites({ convites }: BlocoConvitesProps) {
                         key={convite.ID_convite}
                         className="items-center flex flex-row gap-2"
                     >
-                        {convite.time_enviou?.anexo?.public_url ? (
+                        {(
+                          convite.time_enviou?.Anexo?.public_url ||
+                          convite.time_enviou?.anexo?.public_url
+                        ) ? (
                         <Image
-                            source={{ uri: convite.time_enviou.anexo.public_url }}
+                            source={{
+                              uri:
+                                convite.time_enviou?.Anexo?.public_url ??
+                                convite.time_enviou?.anexo?.public_url ??
+                                "",
+                            }}
                             style={{ width: 34, height: 34, borderRadius: 17 }}
                             resizeMode="cover"
                         />

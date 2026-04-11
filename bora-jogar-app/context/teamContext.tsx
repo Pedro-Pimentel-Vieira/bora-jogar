@@ -184,6 +184,8 @@ export function TeamProvider({
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
+        convitesRecebidos: data.convitesRecebidos ?? [],
+        convitesEnviados: data.convitesEnviados ?? [],
         convitesPendentes: data.convitesPendentes ?? [],
         favoritos: data.favoritos ?? [],
         estatisticas: data.estatisticas ?? {

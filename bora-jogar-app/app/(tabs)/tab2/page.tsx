@@ -8,7 +8,7 @@ import {
   Platform,
   Text,
 } from "react-native";
-import { SlidersHorizontal } from "lucide-react-native";
+import { CalendarDays, SlidersHorizontal } from "lucide-react-native";
 import Header from "@/components/header";
 import SearchInput from "@/components/searchInput";
 import CardTime from "@/components/cardTime";
@@ -17,6 +17,8 @@ import { useAuth } from "@/context/authContext";
 import api from "@/services/axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import Modal from "react-native-modal";
+import CalendarioJogos, { DiaComJogo } from "@/components/calendarioJogos";
 
 interface Anexo {
   id: number;
@@ -38,6 +40,65 @@ interface Time {
   endereco?: string;
   categoria?: categoria[];
   Categoria?: string;
+}
+
+interface AgendaResponse {
+  diasComJogo?: DiaComJogo[];
+}
+
+function obterHojeFormatado() {
+  const hoje = new Date();
+  const ano = hoje.getFullYear();
+  const mes = String(hoje.getMonth() + 1).padStart(2, "0");
+  const dia = String(hoje.getDate()).padStart(2, "0");
+
+  return `${ano}-${mes}-${dia}`;
+}
+
+type JogoBruto = {
+  dataHora?: string | Date;
+  [key: string]: unknown;
+};
+
+type DiaComJogoNormalizado = {
+  dia: string;
+  jogos?: JogoBruto[];
+};
+
+function normalizarDiasComJogo(entrada: unknown): DiaComJogo[] {
+  if (!Array.isArray(entrada)) return [];
+
+  const normalizados: DiaComJogoNormalizado[] = [];
+
+  entrada.forEach((item) => {
+      if (!item || typeof item !== "object") return null;
+
+      const dia = "dia" in item && typeof item.dia === "string"
+        ? item.dia.slice(0, 10)
+        : null;
+
+      const jogos: JogoBruto[] =
+        "jogos" in item && Array.isArray(item.jogos)
+          ? item.jogos.map((jogo: unknown) => {
+              if (!jogo || typeof jogo !== "object") return {};
+
+              return {
+                ...jogo,
+                dataHora:
+                  "dataHora" in jogo &&
+                  (typeof jogo.dataHora === "string" || jogo.dataHora instanceof Date)
+                    ? jogo.dataHora
+                    : undefined,
+              };
+            })
+          : [];
+
+      if (!dia) return;
+
+      normalizados.push({ dia, jogos });
+    });
+
+  return normalizados;
 }
 
 const getRecentesKey = (idUsuario: number) => `@times_recentes_${idUsuario}`;
@@ -82,6 +143,10 @@ export default function Buscar() {
   const [loadingTimes, setLoadingTimes] = useState(false);
   const [salvandoFavorito, setSalvandoFavorito] = useState<number | null>(null);
   const [recentes, setRecentes] = useState<Time[]>([]);
+  const [modalAgendaVisivel, setModalAgendaVisivel] = useState(false);
+  const [dataSelecionada, setDataSelecionada] = useState<string | null>(null);
+  const [diasComJogo, setDiasComJogo] = useState<DiaComJogo[]>([]);
+  const [loadingAgenda, setLoadingAgenda] = useState(false);
 
   useEffect(() => {
     if (!team?.ID_time) return;
@@ -125,6 +190,26 @@ export default function Buscar() {
       buscarTimes();
     }
   }, [team?.ID_time]);
+
+  useEffect(() => {
+    async function buscarAgenda() {
+      if (!team?.ID_time || !modalAgendaVisivel) return;
+
+      try {
+        setLoadingAgenda(true);
+        const response = await api.get(`/time/agenda/${team.ID_time}`);
+        const agenda = response.data as AgendaResponse;
+        setDiasComJogo(normalizarDiasComJogo(agenda.diasComJogo));
+      } catch (error) {
+        console.log("Erro ao buscar agenda:", error);
+        setDiasComJogo([]);
+      } finally {
+        setLoadingAgenda(false);
+      }
+    }
+
+    buscarAgenda();
+  }, [modalAgendaVisivel, team?.ID_time]);
 
   async function handleAbrirTime(time: Time) {
     if (!user?.ID_usuario) return;
@@ -232,6 +317,19 @@ export default function Buscar() {
 
         <SearchInput value={busca} onChangeText={setBusca} />
 
+        <TouchableOpacity
+          onPress={() => {
+            setDataSelecionada(obterHojeFormatado());
+            setModalAgendaVisivel(true);
+          }}
+          className=" flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
+        >
+          <CalendarDays size={22} color="#25C552" />
+          <Text className="font-urbanist text-[22px] text-color-body">
+            Agenda de jogos
+          </Text>
+        </TouchableOpacity>
+
         {loadingTimes ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#25C552" />
@@ -280,6 +378,39 @@ export default function Buscar() {
           </ScrollView>
         )}
       </KeyboardAvoidingView>
+
+      <Modal
+        isVisible={modalAgendaVisivel}
+        onBackdropPress={() => setModalAgendaVisivel(false)}
+        onBackButtonPress={() => setModalAgendaVisivel(false)}
+        animationIn="zoomIn"
+        animationOut="zoomOut"
+        animationInTiming={220}
+        animationOutTiming={180}
+        backdropTransitionInTiming={220}
+        backdropTransitionOutTiming={180}
+        backdropOpacity={0.75}
+        backdropColor="#000000"
+        coverScreen={true}
+        statusBarTranslucent={true}
+        style={{ margin: 0, alignItems: "center", justifyContent: "center" }}
+      >
+
+        <View className="w-[92%] max-w-[430px] rounded-[32px] bg-color-background px-4 py-4">
+          {loadingAgenda ? (
+            <View className="items-center justify-center py-24">
+              <ActivityIndicator size="large" color="#25C552" />
+            </View>
+          ) : (
+            <CalendarioJogos
+              diasComJogo={diasComJogo}
+              dataSelecionada={dataSelecionada}
+              onSelecionarData={setDataSelecionada}
+              onPressConfirmar={() => setModalAgendaVisivel(false)}
+            />
+          )}
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
