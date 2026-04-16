@@ -12,7 +12,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Calendar, Clock, MapPin } from "lucide-react-native";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Text, View, ScrollView } from "react-native";
+import { Alert, Image, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -230,6 +230,25 @@ export default function TelaInfoConvite() {
 	const localDetalhe = conviteParaExibir?.local ?? "Local nao informado";
 	const modalidadeDetalhe = conviteParaExibir?.modalidade?.modalidade ?? "Modalidade nao informada";
 
+	const abrirWhatsAppDoTime = async () => {
+		const telefoneBruto = conviteParaExibir?.time_enviou?.usuario?.telefone;
+		const somenteDigitos = telefoneBruto?.replace(/\D/g, "") ?? "";
+
+		if (!somenteDigitos) {
+			Alert.alert("Time sem número", "Este time não possui número de telefone cadastrado.");
+			return;
+		}
+
+		const telefoneComDDI = somenteDigitos.startsWith("55") ? somenteDigitos : `55${somenteDigitos}`;
+		const url = `https://wa.me/${telefoneComDDI}`;
+
+		try {
+			await Linking.openURL(url);
+		} catch {
+			Alert.alert("Erro", "Não foi possível abrir o WhatsApp.");
+		}
+	};
+
 	const notificacaoParaExibir = useMemo<Notificacao | null>(() => {
 		if (notificacaoConvite) return notificacaoConvite;
 		if (!conviteParaExibir) return null;
@@ -369,7 +388,11 @@ export default function TelaInfoConvite() {
 					)}
 
 					<View className="items-center mt-2">
-						<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl  h-[60px] w-[228px] items-center justify-center overflow-hidden">
+						<TouchableOpacity
+							activeOpacity={0.8}
+							onPress={abrirWhatsAppDoTime}
+							className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl  h-[60px] w-[228px] items-center justify-center overflow-hidden"
+						>
 							<View className="flex-row items-center justify-center h-full">
 								<Image
 									source={require("../../../../assets/images/zap.png")}
@@ -380,7 +403,7 @@ export default function TelaInfoConvite() {
 									Fale com o time
 								</Text>
 							</View>
-						</View>
+						</TouchableOpacity>
 					</View>
 
 					<View className="mt-5">

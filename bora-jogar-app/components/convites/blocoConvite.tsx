@@ -22,6 +22,9 @@ interface TimeInfo {
 		cidade?: { cidade?: string | null } | null;
 		estado?: { estado?: string | null } | null;
 	} | null;
+	usuario?: {
+		telefone?: string | null;
+	} | null;
 }
 
 export interface ConviteCardData {
