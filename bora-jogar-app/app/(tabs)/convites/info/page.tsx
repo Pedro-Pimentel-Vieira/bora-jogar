@@ -396,7 +396,7 @@ export default function TelaInfoConvite() {
 							<View className="flex-row items-center justify-center h-full">
 								<Image
 									source={require("../../../../assets/images/zap.png")}
-									className="w-6 h-6 rounded-full self-center"
+									className="w-14 h-14 rounded-full self-center"
 									resizeMode="contain"
 								/>
 								<Text numberOfLines={1} className="text-[#E8E8E8] font-urbanist font-medium text-[18px] leading-[22px] mr-5">
