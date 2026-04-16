@@ -380,14 +380,8 @@ export default function TelaInfoConvite() {
 									/>
 								</View>
 							)}
-						</>
-					) : (
-						<Text className="text-white/60 font-urbanist text-base">
-							Notificação de convite não encontrada.
-						</Text>
-					)}
 
-					<View className="items-center mt-2">
+							<View className="items-center mt-2">
 						<TouchableOpacity
 							activeOpacity={0.8}
 							onPress={abrirWhatsAppDoTime}
@@ -476,6 +470,12 @@ export default function TelaInfoConvite() {
 							</View>
 						)}
 					</View>
+					</>
+				) : (
+					<Text className="text-white/60 font-urbanist text-base">
+						Notificação de convite não encontrada.
+					</Text>
+				)}
 				</View>
 				</ScrollView>
 			</View>

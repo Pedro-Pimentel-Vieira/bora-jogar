@@ -78,6 +78,13 @@ export default function TabLayout() {
                     href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
                 }}
             />
+            <Tabs.Screen
+                name="convites/info/page"
+                options={{
+                    title: "Convite Info",
+                    href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
+                }}
+            />
         </Tabs>
     )
 }
