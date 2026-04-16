@@ -1,7 +1,6 @@
 import React from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
-import Svg, { Path } from "react-native-svg";
 import { ArrowLeft } from "lucide-react-native";
 
 interface HeaderProps {
@@ -51,7 +50,7 @@ export default function Header({
       </View>
 
       {botaoDireita ? (
-        <View className="ml-3 pr-4">{botaoDireita}</View>
+        <View className="ml-3 pr-2">{botaoDireita}</View>
       ) : textoDireita ? (
         <TouchableOpacity onPress={onPressDireita} className="ml-3">
           <Text className="text-[#25C552] font-urbanist font-medium text-[15px] underline">

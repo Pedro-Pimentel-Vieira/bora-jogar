@@ -26,7 +26,10 @@ interface TimeInfo {
   NM_patrono?: string;
   cor_uniforme_um?: string;
   cor_uniforme_dois?: string;
-  anexo?: Anexo | null;
+  Anexo?: Anexo | null;
+  categoria?: CategoriaInfo[];
+  endereco?: string | null;
+  totalJogadores?: number;
 }
 
 interface ProximaPartidaBruta {
@@ -84,26 +87,36 @@ interface EstatisticasResumo {
   jogosSemSofrerGol: number;
 }
 
+
 interface TeamResponse {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  totalJogadores?: number;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
+  favoritos?: TimeInfo[];
+}
+
+interface CategoriaInfo {
+  ID_categoria: number;
+  categoria: string;
 }
 
 interface TeamData {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  totalJogadores?: number;
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
+  favoritos?: TimeInfo[]; 
 }
 
 interface TeamContextData {
@@ -165,10 +178,14 @@ export function TeamProvider({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
         anexo: data.anexo ?? null,
+        totalJogadores: data.totalJogadores ?? 0,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
+        convitesRecebidos: data.convitesRecebidos ?? [],
+        convitesEnviados: data.convitesEnviados ?? [],
         convitesPendentes: data.convitesPendentes ?? [],
+        favoritos: data.favoritos ?? [],
         estatisticas: data.estatisticas ?? {
             totalPartidas: 0,
             totalGols: 0,
