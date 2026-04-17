@@ -2,6 +2,8 @@ import BlocoConvite, { ConviteCardData } from "@/components/convites/blocoConvit
 import BlocoJogador, { JogadorData } from "@/components/convites/blocoJogador";
 import ItemDetalhePartida from "@/components/convites/itemDetalhePartida";
 import Header from "@/components/header";
+import CalendarioJogos from "@/components/calendarioJogos";
+import SelectInput from "@/components/selectInput";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
@@ -11,8 +13,8 @@ import Octicons from "@expo/vector-icons/Octicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLocalSearchParams } from "expo-router";
 import { Calendar, Clock, MapPin } from "lucide-react-native";
-import { useEffect, useMemo, useState } from "react";
-import { Alert, Image, Linking, ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Image, Linking, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -166,6 +168,67 @@ export default function TelaInfoConvite() {
 	const [loadingEstatisticas, setLoadingEstatisticas] = useState(false);
 	const [jogadores, setJogadores] = useState<JogadorData[]>([]);
 	const [loadingJogadores, setLoadingJogadores] = useState(false);
+
+	const [modalEditarVisivel, setModalEditarVisivel] = useState(false);
+	const [dataEdicao, setDataEdicao] = useState<string | null>(null);
+	const [horaEdicao, setHoraEdicao] = useState("");
+	const [minutoEdicao, setMinutoEdicao] = useState("");
+	const [modalidadeSelecionada, setModalidadeSelecionada] = useState<string | null>(null);
+	const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(null);
+	const minutoInputRef = useRef<TextInput>(null);
+
+	const opcoesModalidades = [
+		{ label: "Futebol de campo", value: "1" },
+		{ label: "Futebol de salão", value: "2" },
+		{ label: "Futebol 7", value: "3" },
+		{ label: "Futebol de terra", value: "4" },
+		{ label: "Futebol de areia", value: "5" },
+	];
+
+	const opcoesCategorias = [
+		{ label: "Sub-13", value: "1" },
+		{ label: "Sub-15", value: "2" },
+		{ label: "Sub-17", value: "3" },
+		{ label: "Adulto", value: "4" },
+		{ label: "Infantil", value: "5" },
+		{ label: "Feminino", value: "6" },
+		{ label: "Veterano", value: "7" },
+		{ label: "Juvenil", value: "8" },
+	];
+
+	const limparCamposEdicao = () => {
+		setDataEdicao(null);
+		setHoraEdicao("");
+		setMinutoEdicao("");
+		setModalidadeSelecionada(null);
+		setCategoriaSelecionada(null);
+	};
+
+	const tratarMudancaHora = (texto: string) => {
+		const apenasDigitos = texto.replace(/\D/g, "").slice(0, 2);
+		const valorNumerico = Number(apenasDigitos);
+
+		if (apenasDigitos.length === 2 && valorNumerico > 23) {
+			setHoraEdicao("23");
+		} else {
+			setHoraEdicao(apenasDigitos);
+		}
+
+		if (apenasDigitos.length === 2) {
+			minutoInputRef.current?.focus();
+		}
+	};
+
+	const tratarMudancaMinuto = (texto: string) => {
+		const apenasDigitos = texto.replace(/\D/g, "").slice(0, 2);
+		const valorNumerico = Number(apenasDigitos);
+
+		if (apenasDigitos.length === 2 && valorNumerico > 59) {
+			setMinutoEdicao("59");
+		} else {
+			setMinutoEdicao(apenasDigitos);
+		}
+	};
 
 	const notificacaoDoParametro = useMemo(() => {
 		if (!notificacao) return null;
@@ -401,9 +464,25 @@ export default function TelaInfoConvite() {
 					</View>
 
 					<View className="mt-5">
-						<Text className="text-white font-urbanist text-[22px] mb-3">
-							Detalhes da Partida
-						</Text>
+						<View
+							style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}
+							className="mb-3"
+						>
+							<Text className="text-white font-urbanist text-[22px]">
+								Detalhes da Partida
+							</Text>
+							<TouchableOpacity
+								onPress={() => setModalEditarVisivel(true)}
+								hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+							>
+								<Text
+									style={{ color: "#1E9E43", textDecorationLine: "underline" }}
+									className="font-urbanist text-[16px]"
+								>
+									Editar
+								</Text>
+							</TouchableOpacity>
+						</View>
 
 						<ItemDetalhePartida
 							titulo="Data"
@@ -478,6 +557,245 @@ export default function TelaInfoConvite() {
 				)}
 				</View>
 				</ScrollView>
+
+				<Modal
+					visible={modalEditarVisivel}
+					transparent
+					animationType="fade"
+					onRequestClose={() => setModalEditarVisivel(false)}
+				>
+					<View
+						style={{
+							flex: 1,
+							backgroundColor: "rgba(0,0,0,0.5)",
+							justifyContent: "center",
+							alignItems: "center",
+							padding: 20,
+						}}
+					>
+						<ScrollView
+							style={{ width: "100%", maxHeight: "95%" }}
+							contentContainerStyle={{ alignItems: "center" }}
+							showsVerticalScrollIndicator={false}
+						>
+							<View
+								style={{
+									backgroundColor: "#333333",
+									borderRadius: 12,
+									borderWidth: 1,
+									borderColor: "#4A4A4A",
+									padding: 20,
+									width: "100%",
+									maxWidth: 420,
+								}}
+							>
+								<Text
+									style={{ marginBottom: 24 }}
+									className="text-white font-urbanist text-[20px]"
+								>
+									Editar Detalhes da Partida
+								</Text>
+
+								<View className="mb-4">
+									<Text
+										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+										className="font-urbanist"
+									>
+										Data
+									</Text>
+									<Text
+										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+										className="font-urbanist"
+									>
+										Escolha os melhores dias para a partida.
+									</Text>
+									<View
+										style={{
+											borderWidth: 2,
+											borderColor: "#4F4F4F",
+											borderRadius: 12,
+											overflow: "hidden",
+										}}
+									>
+										<CalendarioJogos
+											dataSelecionada={dataEdicao}
+											onSelecionarData={setDataEdicao}
+											textoBotao="OK"
+											onPressConfirmar={() => {}}
+										/>
+									</View>
+								</View>
+
+								<View className="mb-4">
+									<Text
+										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+										className="font-urbanist"
+									>
+										Horário
+									</Text>
+									<Text
+										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+										className="font-urbanist"
+									>
+										Escolha os melhores horários para a partida.
+									</Text>
+									<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+										<View
+											style={{
+												borderWidth: 2,
+												borderColor: "#4F4F4F",
+												borderRadius: 8,
+												width: 72,
+												height: 46,
+												alignItems: "center",
+												justifyContent: "center",
+											}}
+										>
+											<TextInput
+												value={horaEdicao}
+												onChangeText={tratarMudancaHora}
+												placeholder="HH"
+												placeholderTextColor="#AAAAAA"
+												keyboardType="number-pad"
+												maxLength={2}
+												textAlign="center"
+												style={{
+													width: "100%",
+													height: "100%",
+													color: "#EDEDED",
+													fontSize: 20,
+													textAlign: "center",
+												}}
+											/>
+										</View>
+										<Text style={{ color: "#EDEDED", fontSize: 22, fontWeight: "600" }}>:</Text>
+										<View
+											style={{
+												borderWidth: 2,
+												borderColor: "#4F4F4F",
+												borderRadius: 8,
+												width: 72,
+												height: 46,
+												alignItems: "center",
+												justifyContent: "center",
+											}}
+										>
+											<TextInput
+												ref={minutoInputRef}
+												value={minutoEdicao}
+												onChangeText={tratarMudancaMinuto}
+												placeholder="MM"
+												placeholderTextColor="#AAAAAA"
+												keyboardType="number-pad"
+												maxLength={2}
+												textAlign="center"
+												style={{
+													width: "100%",
+													height: "100%",
+													color: "#EDEDED",
+													fontSize: 20,
+													textAlign: "center",
+												}}
+											/>
+										</View>
+									</View>
+								</View>
+
+								<View className="mb-4">
+									<Text
+										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+										className="font-urbanist"
+									>
+										Modalidade
+									</Text>
+									<Text
+										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+										className="font-urbanist"
+									>
+										Escolha a modalidade da partida.
+									</Text>
+									<SelectInput
+										label=""
+										data={opcoesModalidades}
+										value={modalidadeSelecionada}
+										onChange={setModalidadeSelecionada}
+										placeholder="Selecione a modalidade"
+										semMargem
+									/>
+								</View>
+
+								<View className="mb-4">
+									<Text
+										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+										className="font-urbanist"
+									>
+										Categoria
+									</Text>
+									<Text
+										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+										className="font-urbanist"
+									>
+										Escolha a categoria da partida.
+									</Text>
+									<SelectInput
+										label=""
+										data={opcoesCategorias}
+										value={categoriaSelecionada}
+										onChange={setCategoriaSelecionada}
+										placeholder="Selecione a categoria"
+										semMargem
+									/>
+								</View>
+
+								<View
+									style={{
+										flexDirection: "row",
+										justifyContent: "space-between",
+										alignItems: "center",
+										marginTop: 8,
+									}}
+								>
+									<TouchableOpacity
+										onPress={limparCamposEdicao}
+										hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+									>
+										<Text
+											style={{ color: "#1E9E43" }}
+											className="font-urbanist font-medium text-[16px]"
+										>
+											Limpar
+										</Text>
+									</TouchableOpacity>
+
+									<View style={{ flexDirection: "row", gap: 20 }}>
+										<TouchableOpacity
+											onPress={() => setModalEditarVisivel(false)}
+											hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+										>
+											<Text
+												style={{ color: "#1E9E43" }}
+												className="font-urbanist font-medium text-[16px]"
+											>
+												Cancelar
+											</Text>
+										</TouchableOpacity>
+										<TouchableOpacity
+											onPress={() => setModalEditarVisivel(false)}
+											hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+										>
+											<Text
+												style={{ color: "#1E9E43" }}
+												className="font-urbanist font-medium text-[16px]"
+											>
+												OK
+											</Text>
+										</TouchableOpacity>
+									</View>
+								</View>
+							</View>
+						</ScrollView>
+					</View>
+				</Modal>
 			</View>
 		</SafeAreaView>
 	);

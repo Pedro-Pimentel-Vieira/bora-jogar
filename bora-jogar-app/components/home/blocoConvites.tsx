@@ -24,7 +24,6 @@ interface TimeInfo {
   cor_uniforme_dois?: string;
   Anexo?: Anexo | null;
   anexo?: Anexo | null;
-    Anexo?: Anexo | null;
 }
 
 interface ConviteBruto {
