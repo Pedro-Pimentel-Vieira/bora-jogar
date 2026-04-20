@@ -12,9 +12,9 @@ import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Octicons from "@expo/vector-icons/Octicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLocalSearchParams } from "expo-router";
-import { Calendar, Clock, MapPin } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Image, Linking, Modal, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Calendar, ChevronDown, Clock, MapPin } from "lucide-react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -54,6 +54,31 @@ interface Notificacao {
 
 interface NotificacoesResponse {
 	notificacao_usuario: Notificacao[];
+}
+
+const OPCOES_MODALIDADES = [
+	{ label: "Futebol de campo", value: "1" },
+	{ label: "Futebol de salão", value: "2" },
+	{ label: "Futebol 7", value: "3" },
+	{ label: "Futebol de terra", value: "4" },
+	{ label: "Futebol de areia", value: "5" },
+];
+
+const OPCOES_CATEGORIAS = [
+	{ label: "Sub-13", value: "1" },
+	{ label: "Sub-15", value: "2" },
+	{ label: "Sub-17", value: "3" },
+	{ label: "Adulto", value: "4" },
+	{ label: "Infantil", value: "5" },
+	{ label: "Feminino", value: "6" },
+	{ label: "Veterano", value: "7" },
+	{ label: "Juvenil", value: "8" },
+];
+
+function encontrarValorPorLabel(opcoes: { label: string; value: string }[], label?: string | null) {
+	if (!label) return null;
+	const normalizado = label.trim().toLowerCase();
+	return opcoes.find((opcao) => opcao.label.toLowerCase() === normalizado)?.value ?? null;
 }
 
 interface EstatisticasTime {
@@ -170,39 +195,23 @@ export default function TelaInfoConvite() {
 	const [loadingJogadores, setLoadingJogadores] = useState(false);
 
 	const [modalEditarVisivel, setModalEditarVisivel] = useState(false);
+	const [modalAceitarVisivel, setModalAceitarVisivel] = useState(false);
+	const [modalRecusarVisivel, setModalRecusarVisivel] = useState(false);
 	const [dataEdicao, setDataEdicao] = useState<string | null>(null);
 	const [horaEdicao, setHoraEdicao] = useState("");
 	const [minutoEdicao, setMinutoEdicao] = useState("");
 	const [modalidadeSelecionada, setModalidadeSelecionada] = useState<string | null>(null);
 	const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(null);
+	const [calendarioAberto, setCalendarioAberto] = useState(false);
 	const minutoInputRef = useRef<TextInput>(null);
 
-	const opcoesModalidades = [
-		{ label: "Futebol de campo", value: "1" },
-		{ label: "Futebol de salão", value: "2" },
-		{ label: "Futebol 7", value: "3" },
-		{ label: "Futebol de terra", value: "4" },
-		{ label: "Futebol de areia", value: "5" },
-	];
 
-	const opcoesCategorias = [
-		{ label: "Sub-13", value: "1" },
-		{ label: "Sub-15", value: "2" },
-		{ label: "Sub-17", value: "3" },
-		{ label: "Adulto", value: "4" },
-		{ label: "Infantil", value: "5" },
-		{ label: "Feminino", value: "6" },
-		{ label: "Veterano", value: "7" },
-		{ label: "Juvenil", value: "8" },
-	];
-
-	const limparCamposEdicao = () => {
-		setDataEdicao(null);
-		setHoraEdicao("");
-		setMinutoEdicao("");
-		setModalidadeSelecionada(null);
-		setCategoriaSelecionada(null);
-	};
+	const dataEdicaoFormatada = useMemo(() => {
+		if (!dataEdicao) return "Selecione a data";
+		const [ano, mes, dia] = dataEdicao.split("-").map(Number);
+		if (!ano || !mes || !dia) return "Selecione a data";
+		return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR");
+	}, [dataEdicao]);
 
 	const tratarMudancaHora = (texto: string) => {
 		const apenasDigitos = texto.replace(/\D/g, "").slice(0, 2);
@@ -279,6 +288,51 @@ export default function TelaInfoConvite() {
 		};
 	}, [conviteDoResumo, notificacaoConvite, idConvite, ID_convite]);
 
+	const valoresOriginaisPartida = useMemo(() => {
+		let data: string | null = null;
+		let hora = "";
+		let minuto = "";
+
+		const dataBruta = conviteParaExibir?.DT_partida;
+		if (dataBruta) {
+			const d = new Date(dataBruta);
+			if (!Number.isNaN(d.getTime())) {
+				const ano = d.getFullYear();
+				const mes = String(d.getMonth() + 1).padStart(2, "0");
+				const dia = String(d.getDate()).padStart(2, "0");
+				data = `${ano}-${mes}-${dia}`;
+				hora = String(d.getHours()).padStart(2, "0");
+				minuto = String(d.getMinutes()).padStart(2, "0");
+			}
+		}
+
+		const modalidade = encontrarValorPorLabel(
+			OPCOES_MODALIDADES,
+			conviteParaExibir?.modalidade?.modalidade ?? null
+		);
+		const categoria = encontrarValorPorLabel(
+			OPCOES_CATEGORIAS,
+			conviteParaExibir?.categoriaTimeEnviou ??
+				conviteParaExibir?.time_enviou?.Categoria?.categoria ??
+				null
+		);
+
+		return { data, hora, minuto, modalidade, categoria };
+	}, [conviteParaExibir]);
+
+	const restaurarValoresOriginais = useCallback(() => {
+		setDataEdicao(valoresOriginaisPartida.data);
+		setHoraEdicao(valoresOriginaisPartida.hora);
+		setMinutoEdicao(valoresOriginaisPartida.minuto);
+		setModalidadeSelecionada(valoresOriginaisPartida.modalidade);
+		setCategoriaSelecionada(valoresOriginaisPartida.categoria);
+	}, [valoresOriginaisPartida]);
+
+	const limparCamposEdicao = () => {
+		restaurarValoresOriginais();
+		setCalendarioAberto(false);
+	};
+
 	const dataPartida = conviteParaExibir?.DT_partida ? new Date(conviteParaExibir.DT_partida) : null;
 	const dataValida = dataPartida && !Number.isNaN(dataPartida.getTime());
 	const dataDetalhe = dataValida
@@ -292,6 +346,31 @@ export default function TelaInfoConvite() {
 		: "Horario nao informado";
 	const localDetalhe = conviteParaExibir?.local ?? "Local nao informado";
 	const modalidadeDetalhe = conviteParaExibir?.modalidade?.modalidade ?? "Modalidade nao informada";
+	const nomeTimeAdversario =
+		conviteParaExibir?.time_enviou?.NM_time ??
+		conviteParaExibir?.time_enviou?.Nm_time ??
+		"Time adversário";
+
+	const responderConvite = async (aceito: boolean) => {
+		const idConviteAcao = conviteParaExibir?.ID_convite;
+		if (!idConviteAcao) return;
+
+		try {
+			await api.patch(`/convite/${idConviteAcao}`, { aceito });
+			if (user?.ID_usuario) {
+				fetchTeamResumo(user.ID_usuario);
+			}
+			Alert.alert(
+				aceito ? "Convite aceito" : "Convite recusado",
+				aceito
+					? "Você aceitou o convite da partida."
+					: "Você recusou o convite da partida."
+			);
+		} catch (error) {
+			console.error("Erro ao responder convite:", error);
+			Alert.alert("Erro", "Não foi possível registrar sua resposta. Tente novamente.");
+		}
+	};
 
 	const abrirWhatsAppDoTime = async () => {
 		const telefoneBruto = conviteParaExibir?.time_enviou?.usuario?.telefone;
@@ -342,6 +421,14 @@ export default function TelaInfoConvite() {
 			fetchTeamResumo(user.ID_usuario);
 		}
 	}, [user?.ID_usuario, team, fetchTeamResumo]);
+
+	useEffect(() => {
+		if (!modalEditarVisivel) {
+			setCalendarioAberto(false);
+			return;
+		}
+		restaurarValoresOriginais();
+	}, [modalEditarVisivel, restaurarValoresOriginais]);
 
 	useEffect(() => {
 		async function carregarNotificacao() {
@@ -549,6 +636,44 @@ export default function TelaInfoConvite() {
 							</View>
 						)}
 					</View>
+
+					<View style={{ gap: 12, marginBottom: 24 }}>
+						<TouchableOpacity
+							activeOpacity={0.85}
+							onPress={() => setModalRecusarVisivel(true)}
+							style={{
+								width: "100%",
+								height: 52,
+								borderRadius: 12,
+								borderWidth: 2,
+								borderColor: "#1E9E43",
+								backgroundColor: "transparent",
+								alignItems: "center",
+								justifyContent: "center",
+							}}
+						>
+							<Text className="text-white font-urbanist font-medium text-[16px]">
+								Recusar convite
+							</Text>
+						</TouchableOpacity>
+
+						<TouchableOpacity
+							activeOpacity={0.85}
+							onPress={() => setModalAceitarVisivel(true)}
+							style={{
+								width: "100%",
+								height: 52,
+								borderRadius: 12,
+								backgroundColor: "#1E9E43",
+								alignItems: "center",
+								justifyContent: "center",
+							}}
+						>
+							<Text className="text-white font-urbanist font-medium text-[16px]">
+								Aceitar convite
+							</Text>
+						</TouchableOpacity>
+					</View>
 					</>
 				) : (
 					<Text className="text-white/60 font-urbanist text-base">
@@ -590,8 +715,8 @@ export default function TelaInfoConvite() {
 								}}
 							>
 								<Text
-									style={{ marginBottom: 24 }}
-									className="text-white font-urbanist text-[20px]"
+									style={{ marginBottom: 24, fontSize: 24, letterSpacing: 0.6 }}
+									className="text-white font-urbanist"
 								>
 									Editar Detalhes da Partida
 								</Text>
@@ -609,21 +734,58 @@ export default function TelaInfoConvite() {
 									>
 										Escolha os melhores dias para a partida.
 									</Text>
-									<View
+									<Pressable
+										onPress={() => setCalendarioAberto((aberto) => !aberto)}
 										style={{
 											borderWidth: 2,
 											borderColor: "#4F4F4F",
-											borderRadius: 12,
-											overflow: "hidden",
+											borderRadius: 8,
+											height: 46,
+											flexDirection: "row",
+											alignItems: "center",
+											justifyContent: "space-between",
+											paddingHorizontal: 12,
 										}}
 									>
-										<CalendarioJogos
-											dataSelecionada={dataEdicao}
-											onSelecionarData={setDataEdicao}
-											textoBotao="OK"
-											onPressConfirmar={() => {}}
+										<View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+											<Calendar size={18} color="#1E9E43" />
+											<Text
+												style={{
+													color: dataEdicao ? "#EDEDED" : "#AAAAAA",
+													fontSize: 16,
+													marginLeft: 10,
+												}}
+												className="font-urbanist"
+											>
+												{dataEdicaoFormatada}
+											</Text>
+										</View>
+										<ChevronDown
+											size={20}
+											color="#EDEDED"
+											style={{
+												transform: [{ rotate: calendarioAberto ? "180deg" : "0deg" }],
+											}}
 										/>
-									</View>
+									</Pressable>
+									{calendarioAberto && (
+										<View
+											style={{
+												borderWidth: 2,
+												borderColor: "#4F4F4F",
+												borderRadius: 12,
+												overflow: "hidden",
+												marginTop: 8,
+											}}
+										>
+											<CalendarioJogos
+												dataSelecionada={dataEdicao}
+												onSelecionarData={setDataEdicao}
+												textoBotao="OK"
+												onPressConfirmar={() => setCalendarioAberto(false)}
+											/>
+										</View>
+									)}
 								</View>
 
 								<View className="mb-4">
@@ -716,7 +878,7 @@ export default function TelaInfoConvite() {
 									</Text>
 									<SelectInput
 										label=""
-										data={opcoesModalidades}
+										data={OPCOES_MODALIDADES}
 										value={modalidadeSelecionada}
 										onChange={setModalidadeSelecionada}
 										placeholder="Selecione a modalidade"
@@ -739,7 +901,7 @@ export default function TelaInfoConvite() {
 									</Text>
 									<SelectInput
 										label=""
-										data={opcoesCategorias}
+										data={OPCOES_CATEGORIAS}
 										value={categoriaSelecionada}
 										onChange={setCategoriaSelecionada}
 										placeholder="Selecione a categoria"
@@ -794,6 +956,204 @@ export default function TelaInfoConvite() {
 								</View>
 							</View>
 						</ScrollView>
+					</View>
+				</Modal>
+
+				<Modal
+					visible={modalRecusarVisivel}
+					transparent
+					animationType="fade"
+					onRequestClose={() => setModalRecusarVisivel(false)}
+				>
+					<View
+						style={{
+							flex: 1,
+							backgroundColor: "rgba(0,0,0,0.6)",
+							justifyContent: "center",
+							alignItems: "center",
+							padding: 20,
+						}}
+					>
+						<View
+							style={{
+								backgroundColor: "#333333",
+								borderRadius: 16,
+								borderWidth: 1,
+								borderColor: "#4A4A4A",
+								padding: 24,
+								width: "100%",
+								maxWidth: 360,
+								alignItems: "center",
+							}}
+						>
+							<Image
+								source={require("../../../../assets/images/Decline request-bro 2 .png")}
+								style={{ width: 180, height: 180, marginBottom: 16 }}
+								resizeMode="contain"
+							/>
+							<Text
+								style={{ color: "#EDEDED", fontSize: 15, textAlign: "center", lineHeight: 22 }}
+								className="font-urbanist"
+							>
+								Você está prestes a recusar o convite de partida contra{" "}
+								<Text style={{ fontWeight: "700" }}>{nomeTimeAdversario}</Text> para o dia{" "}
+								<Text style={{ fontWeight: "700" }}>{dataDetalhe}</Text> às{" "}
+								<Text style={{ fontWeight: "700" }}>{horarioDetalhe}</Text>.
+							</Text>
+
+							<View
+								style={{
+									height: 1,
+									backgroundColor: "#4A4A4A",
+									width: "100%",
+									marginTop: 20,
+								}}
+							/>
+
+							<View
+								style={{
+									flexDirection: "row",
+									alignItems: "center",
+									width: "100%",
+								}}
+							>
+								<TouchableOpacity
+									onPress={() => setModalRecusarVisivel(false)}
+									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+								>
+									<Text
+										style={{ color: "#1E9E43" }}
+										className="font-urbanist font-medium text-[16px]"
+									>
+										Cancelar
+									</Text>
+								</TouchableOpacity>
+
+								<View
+									style={{
+										width: 1,
+										alignSelf: "stretch",
+										backgroundColor: "#4A4A4A",
+									}}
+								/>
+
+								<TouchableOpacity
+									onPress={() => {
+										setModalRecusarVisivel(false);
+										responderConvite(false);
+									}}
+									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+								>
+									<Text
+										style={{ color: "#1E9E43" }}
+										className="font-urbanist font-medium text-[16px]"
+									>
+										Recusar
+									</Text>
+								</TouchableOpacity>
+							</View>
+						</View>
+					</View>
+				</Modal>
+
+				<Modal
+					visible={modalAceitarVisivel}
+					transparent
+					animationType="fade"
+					onRequestClose={() => setModalAceitarVisivel(false)}
+				>
+					<View
+						style={{
+							flex: 1,
+							backgroundColor: "rgba(0,0,0,0.6)",
+							justifyContent: "center",
+							alignItems: "center",
+							padding: 20,
+						}}
+					>
+						<View
+							style={{
+								backgroundColor: "#333333",
+								borderRadius: 16,
+								borderWidth: 1,
+								borderColor: "#4A4A4A",
+								padding: 24,
+								width: "100%",
+								maxWidth: 360,
+								alignItems: "center",
+							}}
+						>
+							<Image
+								source={require("../../../../assets/images/Accept request-bro 2.png")}
+								style={{ width: 180, height: 180, marginBottom: 16 }}
+								resizeMode="contain"
+							/>
+							<Text
+								style={{ color: "#EDEDED", fontSize: 15, textAlign: "center", lineHeight: 22 }}
+								className="font-urbanist"
+							>
+								Você está prestes a aceitar o convite de partida contra{" "}
+								<Text style={{ fontWeight: "700" }}>{nomeTimeAdversario}</Text> para o dia{" "}
+								<Text style={{ fontWeight: "700" }}>{dataDetalhe}</Text> às{" "}
+								<Text style={{ fontWeight: "700" }}>{horarioDetalhe}</Text>.
+							</Text>
+
+							<View
+								style={{
+									height: 1,
+									backgroundColor: "#4A4A4A",
+									width: "100%",
+									marginTop: 20,
+								}}
+							/>
+
+							<View
+								style={{
+									flexDirection: "row",
+									alignItems: "center",
+									width: "100%",
+								}}
+							>
+								<TouchableOpacity
+									onPress={() => setModalAceitarVisivel(false)}
+									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+								>
+									<Text
+										style={{ color: "#1E9E43" }}
+										className="font-urbanist font-medium text-[16px]"
+									>
+										Cancelar
+									</Text>
+								</TouchableOpacity>
+
+								<View
+									style={{
+										width: 1,
+										alignSelf: "stretch",
+										backgroundColor: "#4A4A4A",
+									}}
+								/>
+
+								<TouchableOpacity
+									onPress={() => {
+										setModalAceitarVisivel(false);
+										responderConvite(true);
+									}}
+									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+								>
+									<Text
+										style={{ color: "#1E9E43" }}
+										className="font-urbanist font-medium text-[16px]"
+									>
+										Aceitar
+									</Text>
+								</TouchableOpacity>
+							</View>
+						</View>
 					</View>
 				</Modal>
 			</View>
