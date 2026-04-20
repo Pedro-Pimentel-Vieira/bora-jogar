@@ -201,8 +201,15 @@ export default function TelaInfoConvite() {
 	const [horaEdicao, setHoraEdicao] = useState("");
 	const [minutoEdicao, setMinutoEdicao] = useState("");
 	const [modalidadeSelecionada, setModalidadeSelecionada] = useState<string | null>(null);
-	const [categoriaSelecionada, setCategoriaSelecionada] = useState<string | null>(null);
+	const [localEdicao, setLocalEdicao] = useState("");
 	const [calendarioAberto, setCalendarioAberto] = useState(false);
+	const [edicoesAplicadas, setEdicoesAplicadas] = useState<{
+		data: string | null;
+		hora: string;
+		minuto: string;
+		local: string;
+		modalidade: string | null;
+	} | null>(null);
 	const minutoInputRef = useRef<TextInput>(null);
 
 
@@ -316,40 +323,161 @@ export default function TelaInfoConvite() {
 				conviteParaExibir?.time_enviou?.Categoria?.categoria ??
 				null
 		);
+		const local = conviteParaExibir?.local ?? "";
 
-		return { data, hora, minuto, modalidade, categoria };
+		return { data, hora, minuto, local, modalidade, categoria };
 	}, [conviteParaExibir]);
 
-	const restaurarValoresOriginais = useCallback(() => {
-		setDataEdicao(valoresOriginaisPartida.data);
-		setHoraEdicao(valoresOriginaisPartida.hora);
-		setMinutoEdicao(valoresOriginaisPartida.minuto);
-		setModalidadeSelecionada(valoresOriginaisPartida.modalidade);
-		setCategoriaSelecionada(valoresOriginaisPartida.categoria);
-	}, [valoresOriginaisPartida]);
+	const aplicarBaseNoFormulario = useCallback(
+		(base: {
+			data: string | null;
+			hora: string;
+			minuto: string;
+			local: string;
+			modalidade: string | null;
+		}) => {
+			setDataEdicao(base.data);
+			setHoraEdicao(base.hora);
+			setMinutoEdicao(base.minuto);
+			setLocalEdicao(base.local);
+			setModalidadeSelecionada(base.modalidade);
+		},
+		[]
+	);
 
 	const limparCamposEdicao = () => {
-		restaurarValoresOriginais();
+		aplicarBaseNoFormulario(valoresOriginaisPartida);
+		setEdicoesAplicadas(null);
 		setCalendarioAberto(false);
 	};
 
+	const confirmarEdicoes = () => {
+		const novo = {
+			data: dataEdicao,
+			hora: horaEdicao,
+			minuto: minutoEdicao,
+			local: localEdicao,
+			modalidade: modalidadeSelecionada,
+		};
+		const diferente =
+			novo.data !== valoresOriginaisPartida.data ||
+			novo.hora !== valoresOriginaisPartida.hora ||
+			novo.minuto !== valoresOriginaisPartida.minuto ||
+			novo.local !== valoresOriginaisPartida.local ||
+			novo.modalidade !== valoresOriginaisPartida.modalidade;
+		setEdicoesAplicadas(diferente ? novo : null);
+		setCalendarioAberto(false);
+		setModalEditarVisivel(false);
+	};
+
+	const valoresParaExibir = edicoesAplicadas
+		? { ...valoresOriginaisPartida, ...edicoesAplicadas }
+		: valoresOriginaisPartida;
+
+	const camposEditados = useMemo(() => {
+		if (!edicoesAplicadas) {
+			return { data: false, horario: false, local: false, modalidade: false };
+		}
+		return {
+			data: edicoesAplicadas.data !== valoresOriginaisPartida.data,
+			horario:
+				edicoesAplicadas.hora !== valoresOriginaisPartida.hora ||
+				edicoesAplicadas.minuto !== valoresOriginaisPartida.minuto,
+			local: edicoesAplicadas.local !== valoresOriginaisPartida.local,
+			modalidade: edicoesAplicadas.modalidade !== valoresOriginaisPartida.modalidade,
+		};
+	}, [edicoesAplicadas, valoresOriginaisPartida]);
+
+	const temEdicoes =
+		camposEditados.data ||
+		camposEditados.horario ||
+		camposEditados.local ||
+		camposEditados.modalidade;
+
 	const dataPartida = conviteParaExibir?.DT_partida ? new Date(conviteParaExibir.DT_partida) : null;
 	const dataValida = dataPartida && !Number.isNaN(dataPartida.getTime());
-	const dataDetalhe = dataValida
+	const dataDetalheOriginal = dataValida
 		? dataPartida.toLocaleDateString("pt-BR")
 		: "Data nao informada";
-	const horarioDetalhe = dataValida
+	const horarioDetalheOriginal = dataValida
 		? dataPartida.toLocaleTimeString("pt-BR", {
 			hour: "2-digit",
 			minute: "2-digit",
 		})
 		: "Horario nao informado";
-	const localDetalhe = conviteParaExibir?.local ?? "Local nao informado";
-	const modalidadeDetalhe = conviteParaExibir?.modalidade?.modalidade ?? "Modalidade nao informada";
+
+	const dataDetalhe = useMemo(() => {
+		if (!valoresParaExibir.data) return "Data nao informada";
+		const [ano, mes, dia] = valoresParaExibir.data.split("-").map(Number);
+		if (!ano || !mes || !dia) return "Data nao informada";
+		return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR");
+	}, [valoresParaExibir.data]);
+
+	const horarioDetalhe = useMemo(() => {
+		const { hora, minuto } = valoresParaExibir;
+		if (!hora || !minuto) return "Horario nao informado";
+		return `${hora}:${minuto}`;
+	}, [valoresParaExibir.hora, valoresParaExibir.minuto]);
+
+	const modalidadeDetalhe = useMemo(() => {
+		if (!valoresParaExibir.modalidade) {
+			return conviteParaExibir?.modalidade?.modalidade ?? "Modalidade nao informada";
+		}
+		return (
+			OPCOES_MODALIDADES.find((o) => o.value === valoresParaExibir.modalidade)?.label ??
+			"Modalidade nao informada"
+		);
+	}, [valoresParaExibir.modalidade, conviteParaExibir?.modalidade?.modalidade]);
+
+	const categoriaDetalhe = useMemo(() => {
+		const fallback =
+			conviteParaExibir?.categoriaTimeEnviou ??
+			conviteParaExibir?.time_enviou?.Categoria?.categoria ??
+			"Categoria nao informada";
+		if (!valoresParaExibir.categoria) return fallback;
+		return (
+			OPCOES_CATEGORIAS.find((o) => o.value === valoresParaExibir.categoria)?.label ?? fallback
+		);
+	}, [
+		valoresParaExibir.categoria,
+		conviteParaExibir?.categoriaTimeEnviou,
+		conviteParaExibir?.time_enviou?.Categoria?.categoria,
+	]);
+
+	const localDetalhe = valoresParaExibir.local?.trim()
+		? valoresParaExibir.local
+		: "Local nao informado";
 	const nomeTimeAdversario =
 		conviteParaExibir?.time_enviou?.NM_time ??
 		conviteParaExibir?.time_enviou?.Nm_time ??
 		"Time adversário";
+
+	const enviarContraproposta = async () => {
+		const idConviteAcao = conviteParaExibir?.ID_convite;
+		if (!idConviteAcao || !edicoesAplicadas) return;
+
+		const { data, hora, minuto, local, modalidade } = edicoesAplicadas;
+		const DT_partida =
+			data && hora && minuto ? `${data}T${hora}:${minuto}:00` : null;
+
+		try {
+			await api.patch(`/convite/${idConviteAcao}/contraproposta`, {
+				DT_partida,
+				local,
+				ID_modalidade: modalidade ? Number(modalidade) : null,
+			});
+			if (user?.ID_usuario) {
+				fetchTeamResumo(user.ID_usuario);
+			}
+			Alert.alert(
+				"Contraproposta enviada",
+				"Sua contraproposta foi enviada ao time adversário."
+			);
+		} catch (error) {
+			console.error("Erro ao enviar contraproposta:", error);
+			Alert.alert("Erro", "Não foi possível enviar a contraproposta. Tente novamente.");
+		}
+	};
 
 	const responderConvite = async (aceito: boolean) => {
 		const idConviteAcao = conviteParaExibir?.ID_convite;
@@ -427,8 +555,8 @@ export default function TelaInfoConvite() {
 			setCalendarioAberto(false);
 			return;
 		}
-		restaurarValoresOriginais();
-	}, [modalEditarVisivel, restaurarValoresOriginais]);
+		aplicarBaseNoFormulario(edicoesAplicadas ?? valoresOriginaisPartida);
+	}, [modalEditarVisivel, edicoesAplicadas, valoresOriginaisPartida, aplicarBaseNoFormulario]);
 
 	useEffect(() => {
 		async function carregarNotificacao() {
@@ -575,21 +703,25 @@ export default function TelaInfoConvite() {
 							titulo="Data"
 							valor={dataDetalhe}
 							icone={<Calendar size={16} color="#1E9E43" />}
+							editado={camposEditados.data}
 						/>
 						<ItemDetalhePartida
 							titulo="Horario"
 							valor={horarioDetalhe}
 							icone={<Clock size={16} color="#1E9E43" />}
+							editado={camposEditados.horario}
 						/>
 						<ItemDetalhePartida
 							titulo="Local"
 							valor={localDetalhe}
 							icone={<MapPin size={16} color="#1E9E43" />}
+							editado={camposEditados.local}
 						/>
 						<ItemDetalhePartida
 							titulo="Modalidade"
 							valor={modalidadeDetalhe}
 							icone={<Ionicons name="football-outline" size={16} color="#1E9E43" />}
+							editado={camposEditados.modalidade}
 						/>
 					</View>
 
@@ -659,7 +791,9 @@ export default function TelaInfoConvite() {
 
 						<TouchableOpacity
 							activeOpacity={0.85}
-							onPress={() => setModalAceitarVisivel(true)}
+							onPress={() =>
+								temEdicoes ? enviarContraproposta() : setModalAceitarVisivel(true)
+							}
 							style={{
 								width: "100%",
 								height: 52,
@@ -670,7 +804,7 @@ export default function TelaInfoConvite() {
 							}}
 						>
 							<Text className="text-white font-urbanist font-medium text-[16px]">
-								Aceitar convite
+								{temEdicoes ? "Enviar Contraproposta" : "Aceitar convite"}
 							</Text>
 						</TouchableOpacity>
 					</View>
@@ -732,7 +866,7 @@ export default function TelaInfoConvite() {
 										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
 										className="font-urbanist"
 									>
-										Escolha os melhores dias para a partida.
+										Escolha o melhor dia para a partida.
 									</Text>
 									<Pressable
 										onPress={() => setCalendarioAberto((aberto) => !aberto)}
@@ -799,7 +933,7 @@ export default function TelaInfoConvite() {
 										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
 										className="font-urbanist"
 									>
-										Escolha os melhores horários para a partida.
+										Escolha o melhor horário para a partida.
 									</Text>
 									<View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
 										<View
@@ -868,6 +1002,47 @@ export default function TelaInfoConvite() {
 										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
 										className="font-urbanist"
 									>
+										Local
+									</Text>
+									<Text
+										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+										className="font-urbanist"
+									>
+										Informe o local da partida.
+									</Text>
+									<View
+										style={{
+											borderWidth: 2,
+											borderColor: "#4F4F4F",
+											borderRadius: 8,
+											height: 46,
+											flexDirection: "row",
+											alignItems: "center",
+											paddingHorizontal: 12,
+										}}
+									>
+										<MapPin size={18} color="#1E9E43" />
+										<TextInput
+											value={localEdicao}
+											onChangeText={setLocalEdicao}
+											placeholder="Digite o local"
+											placeholderTextColor="#AAAAAA"
+											style={{
+												flex: 1,
+												marginLeft: 10,
+												color: "#EDEDED",
+												fontSize: 16,
+												height: "100%",
+											}}
+										/>
+									</View>
+								</View>
+
+								<View className="mb-4">
+									<Text
+										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
+										className="font-urbanist"
+									>
 										Modalidade
 									</Text>
 									<Text
@@ -882,29 +1057,6 @@ export default function TelaInfoConvite() {
 										value={modalidadeSelecionada}
 										onChange={setModalidadeSelecionada}
 										placeholder="Selecione a modalidade"
-										semMargem
-									/>
-								</View>
-
-								<View className="mb-4">
-									<Text
-										style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}
-										className="font-urbanist"
-									>
-										Categoria
-									</Text>
-									<Text
-										style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
-										className="font-urbanist"
-									>
-										Escolha a categoria da partida.
-									</Text>
-									<SelectInput
-										label=""
-										data={OPCOES_CATEGORIAS}
-										value={categoriaSelecionada}
-										onChange={setCategoriaSelecionada}
-										placeholder="Selecione a categoria"
 										semMargem
 									/>
 								</View>
@@ -942,7 +1094,7 @@ export default function TelaInfoConvite() {
 											</Text>
 										</TouchableOpacity>
 										<TouchableOpacity
-											onPress={() => setModalEditarVisivel(false)}
+											onPress={confirmarEdicoes}
 											hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
 										>
 											<Text
@@ -997,8 +1149,8 @@ export default function TelaInfoConvite() {
 							>
 								Você está prestes a recusar o convite de partida contra{" "}
 								<Text style={{ fontWeight: "700" }}>{nomeTimeAdversario}</Text> para o dia{" "}
-								<Text style={{ fontWeight: "700" }}>{dataDetalhe}</Text> às{" "}
-								<Text style={{ fontWeight: "700" }}>{horarioDetalhe}</Text>.
+								<Text style={{ fontWeight: "700" }}>{dataDetalheOriginal}</Text> às{" "}
+								<Text style={{ fontWeight: "700" }}>{horarioDetalheOriginal}</Text>.
 							</Text>
 
 							<View
@@ -1096,8 +1248,8 @@ export default function TelaInfoConvite() {
 							>
 								Você está prestes a aceitar o convite de partida contra{" "}
 								<Text style={{ fontWeight: "700" }}>{nomeTimeAdversario}</Text> para o dia{" "}
-								<Text style={{ fontWeight: "700" }}>{dataDetalhe}</Text> às{" "}
-								<Text style={{ fontWeight: "700" }}>{horarioDetalhe}</Text>.
+								<Text style={{ fontWeight: "700" }}>{dataDetalheOriginal}</Text> às{" "}
+								<Text style={{ fontWeight: "700" }}>{horarioDetalheOriginal}</Text>.
 							</Text>
 
 							<View
