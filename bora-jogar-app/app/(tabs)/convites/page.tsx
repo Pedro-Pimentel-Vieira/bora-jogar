@@ -93,7 +93,14 @@ export default function TelaConvites() {
 
 								<TouchableOpacity
 									className="bg-[#333333] border border-[#1E9E43] rounded-3xl py-3 items-center"
-									onPress={() => {}}
+									onPress={() =>
+										router.push({
+											pathname: "/(tabs)/ultimosJogos/page",
+											params: team?.ID_time
+												? { idTime: String(team.ID_time) }
+												: undefined,
+										})
+									}
 								>
 									<Text className="text-white font-urbanist text-[15px]">
 										Visualizar todos

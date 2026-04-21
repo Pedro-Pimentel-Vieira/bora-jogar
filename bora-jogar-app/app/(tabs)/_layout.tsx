@@ -85,6 +85,13 @@ export default function TabLayout() {
                     href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
                 }}
             />
+            <Tabs.Screen
+                name="ultimosJogos/page"
+                options={{
+                    title: "Últimos Jogos",
+                    href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
+                }}
+            />
         </Tabs>
     )
 }
