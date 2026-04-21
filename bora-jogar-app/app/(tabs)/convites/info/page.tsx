@@ -11,10 +11,10 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import Octicons from "@expo/vector-icons/Octicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Calendar, ChevronDown, Clock, MapPin } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -177,6 +177,7 @@ function BlocoEstatisticasTime({ estatisticas }: { estatisticas: EstatisticasTim
 }
 
 export default function TelaInfoConvite() {
+	const router = useRouter();
 	const { user } = useAuth();
 	const { team, fetchTeamResumo } = useTeam();
 	const { notificacao, idNotificacao, ID_notificacao, idConvite, ID_convite } = useLocalSearchParams<{
@@ -197,6 +198,7 @@ export default function TelaInfoConvite() {
 	const [modalEditarVisivel, setModalEditarVisivel] = useState(false);
 	const [modalAceitarVisivel, setModalAceitarVisivel] = useState(false);
 	const [modalRecusarVisivel, setModalRecusarVisivel] = useState(false);
+	const [processandoAcao, setProcessandoAcao] = useState(false);
 	const [dataEdicao, setDataEdicao] = useState<string | null>(null);
 	const [horaEdicao, setHoraEdicao] = useState("");
 	const [minutoEdicao, setMinutoEdicao] = useState("");
@@ -452,51 +454,80 @@ export default function TelaInfoConvite() {
 		conviteParaExibir?.time_enviou?.Nm_time ??
 		"Time adversário";
 
+	const finalizarAcaoComSucesso = () => {
+		if (user?.ID_usuario) {
+			fetchTeamResumo(user.ID_usuario);
+		}
+		router.back();
+	};
+
 	const enviarContraproposta = async () => {
 		const idConviteAcao = conviteParaExibir?.ID_convite;
-		if (!idConviteAcao || !edicoesAplicadas) return;
+		if (!idConviteAcao || !edicoesAplicadas || processandoAcao) return;
 
-		const { data, hora, minuto, local, modalidade } = edicoesAplicadas;
-		const DT_partida =
-			data && hora && minuto ? `${data}T${hora}:${minuto}:00` : null;
+		const body: { DT_partida?: Date; local?: string; id_modalidade?: number } = {};
 
-		try {
-			await api.patch(`/convite/${idConviteAcao}/contraproposta`, {
-				DT_partida,
-				local,
-				ID_modalidade: modalidade ? Number(modalidade) : null,
-			});
-			if (user?.ID_usuario) {
-				fetchTeamResumo(user.ID_usuario);
+		if (camposEditados.data || camposEditados.horario) {
+			const { data, hora, minuto } = edicoesAplicadas;
+			if (!data || !hora || !minuto) {
+				Alert.alert("Erro", "Informe uma data e horário válidos para a contraproposta.");
+				return;
 			}
-			Alert.alert(
-				"Contraproposta enviada",
-				"Sua contraproposta foi enviada ao time adversário."
-			);
+			const DT_partida = new Date(`${data}T${hora}:${minuto}:00`);
+			if (Number.isNaN(DT_partida.getTime())) {
+				Alert.alert("Erro", "Data ou horário inválidos.");
+				return;
+			}
+			body.DT_partida = DT_partida;
+		}
+
+		if (camposEditados.local) {
+			body.local = edicoesAplicadas.local;
+		}
+
+		if (camposEditados.modalidade && edicoesAplicadas.modalidade) {
+			body.id_modalidade = Number(edicoesAplicadas.modalidade);
+		}
+
+		if (Object.keys(body).length === 0) {
+			Alert.alert("Erro", "Nenhuma alteração foi feita para enviar a contraproposta.");
+			return;
+		}
+
+		setProcessandoAcao(true);
+		try {
+			await api.patch(`/time/convite/${idConviteAcao}/contraproposta`, body);
+			finalizarAcaoComSucesso();
 		} catch (error) {
 			console.error("Erro ao enviar contraproposta:", error);
-			Alert.alert("Erro", "Não foi possível enviar a contraproposta. Tente novamente.");
+			Alert.alert(
+				"Erro",
+				"Não foi possível enviar a contraproposta. Tente novamente."
+			);
+		} finally {
+			setProcessandoAcao(false);
 		}
 	};
 
 	const responderConvite = async (aceito: boolean) => {
 		const idConviteAcao = conviteParaExibir?.ID_convite;
-		if (!idConviteAcao) return;
+		if (!idConviteAcao || processandoAcao) return;
 
+		const acao = aceito ? "aceitar" : "recusar";
+		setProcessandoAcao(true);
 		try {
-			await api.patch(`/convite/${idConviteAcao}`, { aceito });
-			if (user?.ID_usuario) {
-				fetchTeamResumo(user.ID_usuario);
-			}
-			Alert.alert(
-				aceito ? "Convite aceito" : "Convite recusado",
-				aceito
-					? "Você aceitou o convite da partida."
-					: "Você recusou o convite da partida."
-			);
+			await api.patch(`/time/convite/${idConviteAcao}/${acao}`);
+			finalizarAcaoComSucesso();
 		} catch (error) {
-			console.error("Erro ao responder convite:", error);
-			Alert.alert("Erro", "Não foi possível registrar sua resposta. Tente novamente.");
+			console.error(`Erro ao ${acao} convite:`, error);
+			Alert.alert(
+				"Erro",
+				aceito
+					? "Não foi possível aceitar o convite. Tente novamente."
+					: "Não foi possível recusar o convite. Tente novamente."
+			);
+		} finally {
+			setProcessandoAcao(false);
 		}
 	};
 
@@ -772,6 +803,7 @@ export default function TelaInfoConvite() {
 					<View style={{ gap: 12, marginBottom: 24 }}>
 						<TouchableOpacity
 							activeOpacity={0.85}
+							disabled={processandoAcao}
 							onPress={() => setModalRecusarVisivel(true)}
 							style={{
 								width: "100%",
@@ -782,6 +814,7 @@ export default function TelaInfoConvite() {
 								backgroundColor: "transparent",
 								alignItems: "center",
 								justifyContent: "center",
+								opacity: processandoAcao ? 0.6 : 1,
 							}}
 						>
 							<Text className="text-white font-urbanist font-medium text-[16px]">
@@ -791,6 +824,7 @@ export default function TelaInfoConvite() {
 
 						<TouchableOpacity
 							activeOpacity={0.85}
+							disabled={processandoAcao}
 							onPress={() =>
 								temEdicoes ? enviarContraproposta() : setModalAceitarVisivel(true)
 							}
@@ -799,10 +833,19 @@ export default function TelaInfoConvite() {
 								height: 52,
 								borderRadius: 12,
 								backgroundColor: "#1E9E43",
+								flexDirection: "row",
 								alignItems: "center",
 								justifyContent: "center",
+								opacity: processandoAcao ? 0.6 : 1,
 							}}
 						>
+							{processandoAcao && (
+								<ActivityIndicator
+									size="small"
+									color="#FFFFFF"
+									style={{ marginRight: 8 }}
+								/>
+							)}
 							<Text className="text-white font-urbanist font-medium text-[16px]">
 								{temEdicoes ? "Enviar Contraproposta" : "Aceitar convite"}
 							</Text>
@@ -1170,9 +1213,10 @@ export default function TelaInfoConvite() {
 								}}
 							>
 								<TouchableOpacity
+									disabled={processandoAcao}
 									onPress={() => setModalRecusarVisivel(false)}
 									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center", opacity: processandoAcao ? 0.6 : 1 }}
 								>
 									<Text
 										style={{ color: "#1E9E43" }}
@@ -1191,13 +1235,17 @@ export default function TelaInfoConvite() {
 								/>
 
 								<TouchableOpacity
+									disabled={processandoAcao}
 									onPress={() => {
 										setModalRecusarVisivel(false);
 										responderConvite(false);
 									}}
 									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center", flexDirection: "row", justifyContent: "center", opacity: processandoAcao ? 0.6 : 1 }}
 								>
+									{processandoAcao && (
+										<ActivityIndicator size="small" color="#1E9E43" style={{ marginRight: 8 }} />
+									)}
 									<Text
 										style={{ color: "#1E9E43" }}
 										className="font-urbanist font-medium text-[16px]"
@@ -1269,9 +1317,10 @@ export default function TelaInfoConvite() {
 								}}
 							>
 								<TouchableOpacity
+									disabled={processandoAcao}
 									onPress={() => setModalAceitarVisivel(false)}
 									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center", opacity: processandoAcao ? 0.6 : 1 }}
 								>
 									<Text
 										style={{ color: "#1E9E43" }}
@@ -1290,13 +1339,17 @@ export default function TelaInfoConvite() {
 								/>
 
 								<TouchableOpacity
+									disabled={processandoAcao}
 									onPress={() => {
 										setModalAceitarVisivel(false);
 										responderConvite(true);
 									}}
 									hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-									style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+									style={{ flex: 1, paddingVertical: 14, alignItems: "center", flexDirection: "row", justifyContent: "center", opacity: processandoAcao ? 0.6 : 1 }}
 								>
+									{processandoAcao && (
+										<ActivityIndicator size="small" color="#1E9E43" style={{ marginRight: 8 }} />
+									)}
 									<Text
 										style={{ color: "#1E9E43" }}
 										className="font-urbanist font-medium text-[16px]"
