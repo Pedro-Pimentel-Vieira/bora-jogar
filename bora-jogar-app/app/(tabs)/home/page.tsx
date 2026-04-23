@@ -24,7 +24,9 @@ interface TimeItem {
   ID_time: number;
   NM_time: string;
   Anexo?: Anexo | null;
+  anexo?: Anexo | null;
   totalPartidas?: number;
+  distanciaKm?: number | null;
 }
 
 // Tela inicial para a pessoa ir para o login ou cadastro
@@ -36,12 +38,22 @@ export default function TelaInicial() {
     const [timesAdversarios, setTimesAdversarios] = useState<TimeItem[]>([]);
     const [loadingTimes, setLoadingTimes] = useState(false);
     const [indexTimeAtual, setIndexTimeAtual] = useState(0);
+    const [scrollHabilitado, setScrollHabilitado] = useState(true);
     useEffect(() => {
         async function buscarTimes() {
             try {
             setLoadingTimes(true);
 
-            const response = await api.get("/time");
+            const params =
+                team?.coordenadas && typeof team.raio === "number"
+                    ? {
+                        latitude: team.coordenadas.latitude,
+                        longitude: team.coordenadas.longitude,
+                        raioKm: team.raio,
+                    }
+                    : undefined;
+
+            const response = await api.get("/time", { params });
             const lista = (response.data ?? []) as TimeItem[];
 
             const listaFiltrada = lista.filter(
@@ -59,7 +71,7 @@ export default function TelaInicial() {
         if (team?.ID_time) {
             buscarTimes();
         }
-        }, [team?.ID_time]);
+        }, [team?.ID_time, team?.coordenadas, team?.raio]);
 
     useEffect(() => {
         if (user?.ID_usuario) {
@@ -110,6 +122,7 @@ export default function TelaInicial() {
                 style={{ flex: 1, backgroundColor: "#333333" }}
             >
                 <ScrollView
+                scrollEnabled={scrollHabilitado}
                 contentContainerStyle={{ flexGrow: 1 }}
                 showsVerticalScrollIndicator={true}
                 showsHorizontalScrollIndicator={false}
@@ -175,6 +188,7 @@ export default function TelaInicial() {
                                 indexAtual={indexTimeAtual}
                                 onLike={proximoTime}
                                 onDislike={proximoTime}
+                                onSwipeStateChange={(isSwiping) => setScrollHabilitado(!isSwiping)}
                             />
                         )}
 
@@ -199,7 +213,7 @@ export default function TelaInicial() {
                                 ))
                             ) : (
                                 <Text className="text-color-body font-urbanist">
-                                Nenhum jogo encontradoo.
+                                Nenhum jogo encontrado.
                                 </Text>
                             )}
                         </View>

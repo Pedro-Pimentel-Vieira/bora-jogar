@@ -90,6 +90,11 @@ interface TeamResponse {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  raio?: number | null;
+  coordenadas?: {
+    latitude: number;
+    longitude: number;
+  } | null;
   totalJogadores?: number;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
@@ -110,6 +115,11 @@ interface TeamData {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  raio?: number;
+  coordenadas?: {
+    latitude: number;
+    longitude: number;
+  } | null;
   totalJogadores?: number;
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
@@ -125,6 +135,7 @@ interface TeamContextData {
   team: TeamData | null;
   loading: boolean;
   fetchTeamResumo: (idUsuario: number) => Promise<void>;
+  updateTeamRaio: (raio: number) => void;
   clearTeamData: () => void;
 }
 
@@ -180,6 +191,8 @@ export function TeamProvider({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
         anexo: data.anexo ?? null,
+        raio: data.raio ?? 10,
+        coordenadas: data.coordenadas ?? null,
         totalJogadores: data.totalJogadores ?? 0,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
@@ -204,6 +217,17 @@ export function TeamProvider({
   }, []);
 
   // Na função de logout, chamar essa função: clearTeamData();
+  const updateTeamRaio = useCallback((raio: number) => {
+    setTeam((atual) => {
+      if (!atual) return atual;
+
+      return {
+        ...atual,
+        raio,
+      };
+    });
+  }, []);
+
   const clearTeamData = useCallback(() => {
     setTeam(null);
   }, []);
@@ -213,9 +237,10 @@ export function TeamProvider({
       team,
       loading,
       fetchTeamResumo,
+      updateTeamRaio,
       clearTeamData,
     }),
-    [team, loading, fetchTeamResumo, clearTeamData]
+    [team, loading, fetchTeamResumo, updateTeamRaio, clearTeamData]
   );
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

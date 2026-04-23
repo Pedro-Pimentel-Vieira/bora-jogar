@@ -8,6 +8,7 @@ import {
   Platform,
   Text,
 } from "react-native";
+import { router, useLocalSearchParams } from "expo-router";
 import { CalendarDays, SlidersHorizontal } from "lucide-react-native";
 import Header from "@/components/header";
 import SearchInput from "@/components/searchInput";
@@ -30,6 +31,11 @@ interface categoria {
   categoria: string;
 }
 
+interface Modalidade {
+  ID_modalidade: number;
+  modalidade: string;
+}
+
 interface Time {
   ID_time: number;
   NM_time: string;
@@ -39,12 +45,16 @@ interface Time {
   totalJogadores?: number;
   endereco?: string;
   categoria?: categoria[];
-  Categoria?: string;
+  Categoria?: string | null;
+  modalidades?: Modalidade[];
+  distanciaKm?: number | null;
 }
 
 interface AgendaResponse {
   diasComJogo?: DiaComJogo[];
 }
+
+type AgendaTimeMap = Record<number, DiaComJogo[]>;
 
 function obterHojeFormatado() {
   const hoje = new Date();
@@ -103,6 +113,33 @@ function normalizarDiasComJogo(entrada: unknown): DiaComJogo[] {
 
 const getRecentesKey = (idUsuario: number) => `@times_recentes_${idUsuario}`;
 
+function getParamValue(value?: string | string[]) {
+  if (Array.isArray(value)) return value[0] ?? "";
+  return value ?? "";
+}
+
+function normalizarTexto(value?: string | null) {
+  return (value ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function getDiaDaSemana(dateValue: string | Date) {
+  const date = new Date(dateValue);
+  const dia = date.getDay();
+  const mapa = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
+  return mapa[dia] ?? "";
+}
+
+function getHoraMinuto(dateValue: string | Date) {
+  const date = new Date(dateValue);
+  const hora = String(date.getHours()).padStart(2, "0");
+  const minuto = String(date.getMinutes()).padStart(2, "0");
+  return `${hora}:${minuto}`;
+}
+
 async function salvarTimeRecente(time: Time, idUsuario: number) {
   try {
     const key = getRecentesKey(idUsuario);
@@ -134,12 +171,20 @@ async function carregarTimesRecentes(idUsuario: number) {
 }
 
 export default function Buscar() {
+  const searchParams = useLocalSearchParams<{
+    busca?: string;
+    dias?: string;
+    horario?: string;
+    modalidade?: string;
+    categoria?: string;
+  }>();
   const { team, fetchTeamResumo } = useTeam();
   const { user } = useAuth();
 
   const [favoritos, setFavoritos] = useState<number[]>([]);
-  const [busca, setBusca] = useState("");
+  const [busca, setBusca] = useState(getParamValue(searchParams.busca));
   const [times, setTimes] = useState<Time[]>([]);
+  const [agendasPorTime, setAgendasPorTime] = useState<AgendaTimeMap>({});
   const [loadingTimes, setLoadingTimes] = useState(false);
   const [salvandoFavorito, setSalvandoFavorito] = useState<number | null>(null);
   const [recentes, setRecentes] = useState<Time[]>([]);
@@ -148,12 +193,42 @@ export default function Buscar() {
   const [diasComJogo, setDiasComJogo] = useState<DiaComJogo[]>([]);
   const [loadingAgenda, setLoadingAgenda] = useState(false);
 
+  const diasSelecionados = useMemo(() => {
+    return getParamValue(searchParams.dias)
+      .split(",")
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean);
+  }, [searchParams.dias]);
+
+  const horarioFiltro = getParamValue(searchParams.horario);
+  const modalidadeFiltro = getParamValue(searchParams.modalidade);
+  const categoriaFiltro = getParamValue(searchParams.categoria);
+
+  const horariosSelecionados = useMemo(() => {
+    return horarioFiltro
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }, [horarioFiltro]);
+
+  const filtrosAtivos =
+    diasSelecionados.length > 0 ||
+    horariosSelecionados.length > 0 ||
+    !!modalidadeFiltro ||
+    !!categoriaFiltro;
+  const precisaBuscarAgendas =
+    diasSelecionados.length > 0 || horariosSelecionados.length > 0;
+
   useEffect(() => {
     if (!team?.ID_time) return;
 
     const idsFavoritos = (team.favoritos ?? []).map((item) => item.ID_time);
     setFavoritos(idsFavoritos);
-  }, [team?.ID_time]);
+  }, [team?.ID_time, team?.favoritos]);
+
+  useEffect(() => {
+    setBusca(getParamValue(searchParams.busca));
+  }, [searchParams.busca]);
 
   useEffect(() => {
     async function buscarRecentes() {
@@ -167,6 +242,8 @@ export default function Buscar() {
   }, [user?.ID_usuario]);
 
   useEffect(() => {
+    let ativo = true;
+
     async function buscarTimes() {
       try {
         setLoadingTimes(true);
@@ -178,18 +255,47 @@ export default function Buscar() {
           (item) => item.ID_time !== team?.ID_time
         );
 
+        if (!ativo) return;
+
         setTimes(listaFiltrada);
+
+        if (!precisaBuscarAgendas) {
+          setAgendasPorTime({});
+          return;
+        }
+
+        const agendas = await Promise.all(
+          listaFiltrada.map(async (item) => {
+            try {
+              const agendaResponse = await api.get(`/time/agenda/${item.ID_time}`);
+              const agenda = agendaResponse.data as AgendaResponse;
+              return [item.ID_time, normalizarDiasComJogo(agenda.diasComJogo)] as const;
+            } catch {
+              return [item.ID_time, []] as const;
+            }
+          })
+        );
+
+        if (!ativo) return;
+
+        setAgendasPorTime(Object.fromEntries(agendas) as AgendaTimeMap);
       } catch (error) {
         console.log("Erro ao buscar times:", error);
       } finally {
-        setLoadingTimes(false);
+        if (ativo) {
+          setLoadingTimes(false);
+        }
       }
     }
 
     if (team?.ID_time) {
       buscarTimes();
     }
-  }, [team?.ID_time]);
+
+    return () => {
+      ativo = false;
+    };
+  }, [precisaBuscarAgendas, team?.ID_time]);
 
   useEffect(() => {
     async function buscarAgenda() {
@@ -265,16 +371,58 @@ export default function Buscar() {
   }
 
   const timesFiltrados = useMemo(() => {
-    return times.filter((time) =>
-      time.NM_time.toLowerCase().includes(busca.toLowerCase())
-    );
-  }, [times, busca]);
+    return times.filter((time) => {
+      const matchBusca = time.NM_time.toLowerCase().includes(busca.toLowerCase());
+
+      const matchCategoria = categoriaFiltro
+        ? normalizarTexto(time.Categoria) === normalizarTexto(categoriaFiltro)
+        : true;
+
+      const matchModalidade = modalidadeFiltro
+        ? (time.modalidades ?? []).some(
+            (item) =>
+              normalizarTexto(item.modalidade) === normalizarTexto(modalidadeFiltro)
+          )
+        : true;
+
+      const agenda = agendasPorTime[time.ID_time] ?? [];
+      const jogosAgenda = agenda.flatMap((dia) => dia.jogos ?? []);
+
+      const matchDias = diasSelecionados.length
+        ? jogosAgenda.some((jogo) =>
+            diasSelecionados.includes(getDiaDaSemana(jogo.dataHora ?? ""))
+          )
+        : true;
+
+      const matchHorario = horariosSelecionados.length
+        ? jogosAgenda.some((jogo) =>
+            horariosSelecionados.includes(getHoraMinuto(jogo.dataHora ?? ""))
+          )
+        : true;
+
+      return (
+        matchBusca &&
+        matchCategoria &&
+        matchModalidade &&
+        matchDias &&
+        matchHorario
+      );
+    });
+  }, [
+    agendasPorTime,
+    busca,
+    categoriaFiltro,
+    diasSelecionados,
+    horariosSelecionados,
+    modalidadeFiltro,
+    times,
+  ]);
 
   const favoritosDetalhados = useMemo(() => {
     return (team?.favoritos ?? []).filter((item) => item.ID_time !== team?.ID_time) as Time[];
   }, [team?.favoritos, team?.ID_time]);
 
-  const exibindoBusca = busca.trim().length > 0;
+  const exibindoBusca = busca.trim().length > 0 || filtrosAtivos;
 
   function renderLista(lista: Time[]) {
     return (
@@ -309,7 +457,20 @@ export default function Buscar() {
         <Header
           titulo="Buscar Times"
           botaoDireita={
-            <TouchableOpacity>
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/filtros-pesquisa",
+                  params: {
+                    ...(busca.trim() ? { busca: busca.trim() } : {}),
+                    ...(diasSelecionados.length ? { dias: diasSelecionados.join(",") } : {}),
+                    ...(horarioFiltro ? { horario: horarioFiltro } : {}),
+                    ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
+                    ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
+                  },
+                })
+              }
+            >
               <SlidersHorizontal size={24} color="#25C552" />
             </TouchableOpacity>
           }
