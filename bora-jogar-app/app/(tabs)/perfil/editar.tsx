@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
-import { Formik } from "formik";
+import { Formik, FormikProps } from "formik";
 import * as Yup from "yup";
 import * as ImagePicker from "expo-image-picker";
 import { Feather, FontAwesome } from "@expo/vector-icons";
@@ -65,6 +65,15 @@ const validationSchema = Yup.object().shape({
   }),
 });
 
+interface FormValues {
+  nomeTime: string;
+  email: string;
+  senha: string;
+  confirmarSenha: string;
+}
+
+const ROTA_PERFIL = "/(tabs)/perfil/page" as const;
+
 export default function EditarPerfil() {
   const { user } = useAuth();
   const { team, fetchTeamResumo } = useTeam();
@@ -81,15 +90,41 @@ export default function EditarPerfil() {
     teamCategoriaInicial
   );
 
-  const [novaFoto, setNovaFoto] =
+  // Sincroniza os dropdowns quando o team termina de carregar.
+  useEffect(() => {
+    setSelectedCategoria(team?.ID_categoria ?? null);
+    setSelectedModalidade(team?.ID_modalidades?.[0] ?? null);
+  }, [team?.ID_categoria, team?.ID_modalidades]);
+
+  const [imagemTemporaria, setImagemTemporaria] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
   const [salvando, setSalvando] = useState(false);
 
+  const formikRef = useRef<FormikProps<FormValues>>(null);
   const emailRef = useRef<TextInput>(null);
   const senhaRef = useRef<TextInput>(null);
   const confirmarSenhaRef = useRef<TextInput>(null);
 
-  const fotoExibida = novaFoto?.uri ?? team?.anexo?.public_url ?? null;
+  const fotoExibida = imagemTemporaria?.uri ?? team?.anexo?.public_url ?? null;
+
+  const initialValues: FormValues = {
+    nomeTime: team?.NM_time ?? "",
+    email: user?.email ?? "",
+    senha: "",
+    confirmarSenha: "",
+  };
+
+  function voltarParaPerfil() {
+    router.replace(ROTA_PERFIL);
+  }
+
+  function descartarAlteracoes() {
+    setImagemTemporaria(null);
+    setSelectedCategoria(team?.ID_categoria ?? null);
+    setSelectedModalidade(team?.ID_modalidades?.[0] ?? null);
+    formikRef.current?.resetForm({ values: initialValues });
+    voltarParaPerfil();
+  }
 
   async function selecionarFoto() {
     try {
@@ -111,7 +146,8 @@ export default function EditarPerfil() {
 
       if (result.canceled || result.assets.length === 0) return;
 
-      setNovaFoto(result.assets[0]);
+      // Apenas guarda no estado local — só sobe ao back quando salvar.
+      setImagemTemporaria(result.assets[0]);
     } catch (error) {
       console.log("Erro ao selecionar imagem:", error);
       Alert.alert("Erro", "Não foi possível selecionar a imagem.");
@@ -147,7 +183,11 @@ export default function EditarPerfil() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <Header titulo="Editar perfil" mostrarVoltar />
+        <Header
+          titulo="Editar perfil"
+          mostrarVoltar
+          onPressVoltar={descartarAlteracoes}
+        />
 
         <ScrollView
           style={{ flex: 1 }}
@@ -215,13 +255,9 @@ export default function EditarPerfil() {
             </View>
           </View>
 
-          <Formik
-            initialValues={{
-              nomeTime: team?.NM_time ?? "",
-              email: user?.email ?? "",
-              senha: "",
-              confirmarSenha: "",
-            }}
+          <Formik<FormValues>
+            innerRef={formikRef}
+            initialValues={initialValues}
             enableReinitialize
             validationSchema={validationSchema}
             onSubmit={async (values, { setErrors }) => {
@@ -234,9 +270,7 @@ export default function EditarPerfil() {
               }
 
               if (values.senha && values.senha !== values.confirmarSenha) {
-                setErrors({
-                  confirmarSenha: "As senhas devem ser iguais",
-                });
+                setErrors({ confirmarSenha: "As senhas devem ser iguais" });
                 return;
               }
 
@@ -270,41 +304,42 @@ export default function EditarPerfil() {
 
                 const temCamposAlterados = Object.keys(payload).length > 0;
 
-                if (!temCamposAlterados && !novaFoto) {
+                if (!temCamposAlterados && !imagemTemporaria) {
                   Alert.alert("Sem alterações", "Nenhum campo foi modificado.");
                   return;
                 }
 
-                if (temCamposAlterados) {
-                  await api.patch(`/time/${idTime}`, payload);
-                }
-
-                if (novaFoto) {
+                // 1º: foto (se houver imagem temporária)
+                if (imagemTemporaria) {
                   try {
-                    await enviarFoto(idTime, novaFoto);
+                    await enviarFoto(idTime, imagemTemporaria);
                   } catch (uploadError: any) {
                     console.log(
                       "Erro ao enviar foto:",
                       uploadError?.response?.data
                     );
                     Alert.alert(
-                      "Atualização parcial",
+                      "Erro ao enviar foto",
                       uploadError?.response?.data?.message ??
-                        "Os dados foram salvos, mas não foi possível atualizar a foto."
+                        "Não foi possível atualizar a foto. Tente novamente."
                     );
-                    if (user?.ID_usuario) {
-                      await fetchTeamResumo(user.ID_usuario);
-                    }
                     return;
                   }
+                }
+
+                // 2º: demais campos via PATCH
+                if (temCamposAlterados) {
+                  await api.patch(`/time/${idTime}`, payload);
                 }
 
                 if (user?.ID_usuario) {
                   await fetchTeamResumo(user.ID_usuario);
                 }
 
+                setImagemTemporaria(null);
+
                 Alert.alert("Sucesso", "Perfil atualizado com sucesso!", [
-                  { text: "OK", onPress: () => router.back() },
+                  { text: "OK", onPress: voltarParaPerfil },
                 ]);
               } catch (error: any) {
                 console.log(
@@ -444,7 +479,7 @@ export default function EditarPerfil() {
                   texto="Cancelar"
                   variant="secondary"
                   estaSubmetendo={salvando}
-                  onPress={() => router.back()}
+                  onPress={descartarAlteracoes}
                 />
               </View>
             )}

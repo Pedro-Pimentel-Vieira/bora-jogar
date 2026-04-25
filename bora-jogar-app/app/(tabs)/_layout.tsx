@@ -68,8 +68,7 @@ export default function TabLayout() {
                 name="perfil/editar"
                 options={{
                     title: "Editar perfil",
-                    href: null, // oculta da tabBar
-                    tabBarStyle: { display: "none" }, // some com a tabBar nessa tela
+                    href: null, // oculta da tabBar (ainda mostra a tabBar na tela)
                 }}
             />
             <Tabs.Screen

@@ -106,6 +106,9 @@ interface TeamResponse {
   cidade?: string | null;
   estado?: string | null;
   telefone?: string | null;
+  NM_patrono?: string | null;
+  cor_uniforme_um?: string | null;
+  cor_uniforme_dois?: string | null;
   ID_categoria?: number | null;
   ID_modalidades?: number[] | null;
   Categoria?: CategoriaInfo | null;
@@ -132,6 +135,9 @@ interface TeamData {
   cidade?: string | null;
   estado?: string | null;
   telefone?: string | null;
+  NM_patrono?: string | null;
+  cor_uniforme_um?: string | null;
+  cor_uniforme_dois?: string | null;
   ID_categoria?: number | null;
   ID_modalidades?: number[];
   proximaPartida?: ProximaPartidaFormatada | null;
@@ -221,6 +227,9 @@ export function TeamProvider({
         cidade: data.cidade ?? null,
         estado: data.estado ?? null,
         telefone: data.telefone ?? null,
+        NM_patrono: data.NM_patrono ?? null,
+        cor_uniforme_um: data.cor_uniforme_um ?? null,
+        cor_uniforme_dois: data.cor_uniforme_dois ?? null,
         ID_categoria: idCategoria,
         ID_modalidades: idModalidades,
         proximaPartida: partidaFormatada,
