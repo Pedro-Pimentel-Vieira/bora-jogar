@@ -88,6 +88,16 @@ interface EstatisticasResumo {
 }
 
 
+interface ModalidadeInfo {
+  ID_modalidade: number;
+  modalidade?: string;
+}
+
+interface TimeToModalidadeRaw {
+  ID_modalidade: number;
+  Modalidade?: ModalidadeInfo;
+}
+
 interface TeamResponse {
   ID_time: number;
   NM_time: string;
@@ -96,6 +106,11 @@ interface TeamResponse {
   cidade?: string | null;
   estado?: string | null;
   telefone?: string | null;
+  ID_categoria?: number | null;
+  ID_modalidades?: number[] | null;
+  Categoria?: CategoriaInfo | null;
+  TimeToModalidade?: TimeToModalidadeRaw[] | null;
+  modalidades?: ModalidadeInfo[] | null;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
@@ -117,6 +132,8 @@ interface TeamData {
   cidade?: string | null;
   estado?: string | null;
   telefone?: string | null;
+  ID_categoria?: number | null;
+  ID_modalidades?: number[];
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
@@ -180,6 +197,22 @@ export function TeamProvider({
         };
       }
 
+      const idCategoria =
+        data.ID_categoria ?? data.Categoria?.ID_categoria ?? null;
+
+      let idModalidades: number[] = [];
+      if (Array.isArray(data.ID_modalidades)) {
+        idModalidades = data.ID_modalidades;
+      } else if (Array.isArray(data.TimeToModalidade)) {
+        idModalidades = data.TimeToModalidade
+          .map((rel) => rel?.ID_modalidade ?? rel?.Modalidade?.ID_modalidade)
+          .filter((id): id is number => typeof id === "number");
+      } else if (Array.isArray(data.modalidades)) {
+        idModalidades = data.modalidades
+          .map((m) => m?.ID_modalidade)
+          .filter((id): id is number => typeof id === "number");
+      }
+
       setTeam({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
@@ -188,6 +221,8 @@ export function TeamProvider({
         cidade: data.cidade ?? null,
         estado: data.estado ?? null,
         telefone: data.telefone ?? null,
+        ID_categoria: idCategoria,
+        ID_modalidades: idModalidades,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],

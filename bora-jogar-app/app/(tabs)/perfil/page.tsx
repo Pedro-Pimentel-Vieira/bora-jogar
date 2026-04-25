@@ -8,26 +8,20 @@ import {
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { router } from "expo-router";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
-import Ionicons from "@expo/vector-icons/Ionicons";
 import { FontAwesome } from "@expo/vector-icons";
 
+import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
+import BlocoJogador, { JogadorData } from "@/components/convites/blocoJogador";
 
 interface TransacaoResumo {
   saldoAtual: number;
   entradasMes: number;
   saidasMes: number;
-}
-
-interface Jogador {
-  ID_jogador: number;
-  NM_jogador: string;
-  sobrenome?: string | null;
-  posicao?: string | null;
-  foto?: string | null;
 }
 
 function formatarMoeda(valor: number) {
@@ -38,13 +32,14 @@ function formatarMoeda(valor: number) {
 }
 
 export default function PainelDoTime() {
-  const { team, loading: loadingTeam } = useTeam();
+  const { user } = useAuth();
+  const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
 
   const [resumo, setResumo] = useState<TransacaoResumo | null>(null);
   const [loadingResumo, setLoadingResumo] = useState(false);
   const [erroResumo, setErroResumo] = useState(false);
 
-  const [jogadores, setJogadores] = useState<Jogador[]>([]);
+  const [jogadores, setJogadores] = useState<JogadorData[]>([]);
   const [loadingJogadores, setLoadingJogadores] = useState(false);
   const [erroJogadores, setErroJogadores] = useState(false);
 
@@ -58,6 +53,12 @@ export default function PainelDoTime() {
       ? `${cidade}, ${estado}`
       : (cidade ?? estado ?? null);
   const telefone = team?.telefone ?? null;
+
+  useEffect(() => {
+    if (user?.ID_usuario && !team) {
+      fetchTeamResumo(user.ID_usuario);
+    }
+  }, [user?.ID_usuario, team, fetchTeamResumo]);
 
   useEffect(() => {
     async function buscarResumo() {
@@ -87,8 +88,8 @@ export default function PainelDoTime() {
       try {
         setLoadingJogadores(true);
         setErroJogadores(false);
-        const response = await api.get<Jogador[]>(`/time/jogadores/${idTime}`);
-        setJogadores(response.data ?? []);
+        const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
+        setJogadores(response.data || []);
       } catch (error) {
         console.log("Erro ao buscar jogadores:", error);
         setErroJogadores(true);
@@ -137,9 +138,9 @@ export default function PainelDoTime() {
             </Text>
             <TouchableOpacity
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              onPress={() => {}}
+              onPress={() => router.push("/perfil/editar")}
               accessibilityRole="button"
-              accessibilityLabel="Mais opções"
+              accessibilityLabel="Editar perfil"
             >
               <MoreVertical color="#EDEDED" size={24} />
             </TouchableOpacity>
@@ -317,8 +318,8 @@ export default function PainelDoTime() {
               </Text>
             ) : (
               <View className="gap-2">
-                {jogadores.map((jogador) => (
-                  <ItemJogador key={jogador.ID_jogador} jogador={jogador} />
+                {jogadores.map((jogador, index) => (
+                  <BlocoJogador key={jogador.ID_jogador || index} jogador={jogador} />
                 ))}
               </View>
             )}
@@ -337,60 +338,5 @@ export default function PainelDoTime() {
           </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-interface ItemJogadorProps {
-  readonly jogador: Jogador;
-}
-
-function ItemJogador({ jogador }: ItemJogadorProps) {
-  const nomeCompleto = [jogador.NM_jogador, jogador.sobrenome]
-    .filter(Boolean)
-    .join(" ")
-    .trim();
-
-  return (
-    <View className="flex-row items-center bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl px-4 py-3">
-      {jogador.foto ? (
-        <Image
-          source={{ uri: jogador.foto }}
-          style={{ width: 44, height: 44, borderRadius: 22 }}
-          resizeMode="cover"
-        />
-      ) : (
-        <View
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
-            backgroundColor: "#2A2A2A",
-            alignItems: "center",
-            justifyContent: "center",
-            borderWidth: 1,
-            borderColor: "#4A4A4A",
-          }}
-        >
-          <Ionicons name="person" size={22} color="#888" />
-        </View>
-      )}
-
-      <View className="flex-1 ml-3">
-        <Text
-          className="text-color-body font-urbanist text-base"
-          numberOfLines={1}
-        >
-          {nomeCompleto || "Jogador"}
-        </Text>
-        {jogador.posicao ? (
-          <Text
-            className="text-gray-3 font-urbanist text-xs mt-0.5"
-            numberOfLines={1}
-          >
-            {jogador.posicao}
-          </Text>
-        ) : null}
-      </View>
-    </View>
   );
 }

@@ -59,9 +59,17 @@ export default function TabLayout() {
             <Tabs.Screen
                 name="perfil/page" // Ainda não é a tela que queremos, criei momentaneamente pra testar os links
                 options={{
-                    title: "Perfil", 
+                    title: "Perfil",
                     tabBarIcon: PerfilTabBarIcon, // ícone da tab
                     tabBarLabel: () => null, // tirar o nome da tab debaixo do ícone
+                }}
+            />
+            <Tabs.Screen
+                name="perfil/editar"
+                options={{
+                    title: "Editar perfil",
+                    href: null, // oculta da tabBar
+                    tabBarStyle: { display: "none" }, // some com a tabBar nessa tela
                 }}
             />
             <Tabs.Screen
