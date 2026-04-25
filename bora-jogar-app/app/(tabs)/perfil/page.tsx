@@ -14,7 +14,6 @@ import { FontAwesome } from "@expo/vector-icons";
 
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
-import Botao from "@/components/botao";
 import ImagemEstatistica from "@/components/home/imagemEstatistica";
 
 interface TransacaoResumo {
@@ -56,11 +55,13 @@ export default function PainelDoTime() {
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
 
   const idTime = team?.ID_time;
-  const enderecoTime =
-    (team as unknown as { endereco?: string | null })?.endereco ?? null;
-  const telefoneUsuario =
-    (team as unknown as { usuario?: { telefone?: string | null } })?.usuario
-      ?.telefone ?? null;
+  const cidade = team?.cidade ?? null;
+  const estado = team?.estado ?? null;
+  const localizacao =
+    cidade && estado
+      ? `${cidade}, ${estado}`
+      : (cidade ?? estado ?? null);
+  const telefone = team?.telefone ?? null;
 
   useEffect(() => {
     async function buscarResumo() {
@@ -184,16 +185,16 @@ export default function PainelDoTime() {
             </Text>
 
             <View className="flex-row items-center mt-3 gap-1.5">
-              <MapPin size={16} color="#A3A3A3" />
+              <MapPin size={16} color="#25C552" />
               <Text className="text-gray-3 font-urbanist text-sm">
-                {enderecoTime ?? "Localização não informada"}
+                {localizacao ?? "Localização não informada"}
               </Text>
             </View>
 
             <View className="flex-row items-center mt-1.5 gap-1.5">
-              <Phone size={16} color="#A3A3A3" />
+              <Phone size={16} color="#25C552" />
               <Text className="text-gray-3 font-urbanist text-sm">
-                {telefoneUsuario ?? "Telefone não informado"}
+                {telefone ?? "Telefone não informado"}
               </Text>
             </View>
           </View>
@@ -236,7 +237,10 @@ export default function PainelDoTime() {
                     : "R$ ••••••"}
                 </Text>
 
-                <View className="mt-4 gap-1">
+                <View
+                  className="mt-4 gap-2 rounded-xl px-4 py-3"
+                  style={{ backgroundColor: "#2A2A2A" }}
+                >
                   <View className="flex-row justify-between">
                     <Text className="text-color-body font-urbanist text-sm">
                       Saídas do mês
@@ -342,14 +346,17 @@ export default function PainelDoTime() {
               </View>
             )}
 
-            <View className="mt-5">
-              <Botao
-                texto="Adicionar jogador"
-                variant="secondary"
-                estaSubmetendo={false}
-                onPress={() => {}}
-              />
-            </View>
+            <TouchableOpacity
+              onPress={() => {}}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              className="mt-5 w-full h-12 items-center justify-center border border-brand-primary"
+              style={{ borderRadius: 999 }}
+            >
+              <Text className="text-color-body font-urbanist font-medium text-base">
+                Adicionar jogador
+              </Text>
+            </TouchableOpacity>
           </View>
       </ScrollView>
     </SafeAreaView>

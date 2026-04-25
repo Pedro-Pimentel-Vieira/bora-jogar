@@ -93,6 +93,9 @@ interface TeamResponse {
   NM_time: string;
   anexo?: Anexo | null;
   totalJogadores?: number;
+  cidade?: string | null;
+  estado?: string | null;
+  telefone?: string | null;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
@@ -111,12 +114,15 @@ interface TeamData {
   NM_time: string;
   anexo?: Anexo | null;
   totalJogadores?: number;
+  cidade?: string | null;
+  estado?: string | null;
+  telefone?: string | null;
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
-  favoritos?: TimeInfo[]; 
+  favoritos?: TimeInfo[];
 }
 
 interface TeamContextData {
@@ -179,6 +185,9 @@ export function TeamProvider({
         NM_time: data.NM_time,
         anexo: data.anexo ?? null,
         totalJogadores: data.totalJogadores ?? 0,
+        cidade: data.cidade ?? null,
+        estado: data.estado ?? null,
+        telefone: data.telefone ?? null,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
