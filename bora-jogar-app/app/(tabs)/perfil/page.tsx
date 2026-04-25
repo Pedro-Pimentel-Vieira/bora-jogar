@@ -14,7 +14,7 @@ import { FontAwesome } from "@expo/vector-icons";
 
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
-import ImagemEstatistica from "@/components/home/imagemEstatistica";
+import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 
 interface TransacaoResumo {
   saldoAtual: number;
@@ -35,10 +35,6 @@ function formatarMoeda(valor: number) {
     style: "currency",
     currency: "BRL",
   });
-}
-
-function formatarNumero(valor: number) {
-  return valor < 10 ? `0${valor}` : String(valor);
 }
 
 export default function PainelDoTime() {
@@ -293,50 +289,12 @@ export default function PainelDoTime() {
 
           {/* 4. Seção Estatísticas */}
           <View className="mb-8">
-            <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-color-body font-urbanist font-bold text-xl">
-                Estatísticas
-              </Text>
-              <TouchableOpacity
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                onPress={() => {}}
-                accessibilityRole="button"
-              >
-                <Text className="text-brand-primary font-urbanist text-sm underline">
-                  Ver todos
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1 items-center justify-center">
-                <ImagemEstatistica />
-              </View>
-
-              <View
-                className="flex-row flex-wrap justify-between"
-                style={{ width: 200, rowGap: 12 }}
-              >
-                <CardEstatistica
-                  titulo="Partidas"
-                  valor={formatarNumero(team?.estatisticas?.totalPartidas ?? 0)}
-                />
-                <CardEstatistica
-                  titulo="Gols"
-                  valor={formatarNumero(team?.estatisticas?.totalGols ?? 0)}
-                />
-                <CardEstatistica
-                  titulo="Vitórias"
-                  valor={formatarNumero(team?.estatisticas?.totalVitorias ?? 0)}
-                />
-                <CardEstatistica
-                  titulo="Assist"
-                  valor={formatarNumero(
-                    team?.estatisticas?.jogosSemSofrerGol ?? 0
-                  )}
-                />
-              </View>
-            </View>
+            <BlocoEstatisticas
+              totalPartidas={team?.estatisticas?.totalPartidas ?? 0}
+              totalGols={team?.estatisticas?.totalGols ?? 0}
+              totalVitorias={team?.estatisticas?.totalVitorias ?? 0}
+              jogosSemSofrerGol={team?.estatisticas?.jogosSemSofrerGol ?? 0}
+            />
           </View>
 
           {/* 5. Seção Jogadores */}
@@ -379,27 +337,6 @@ export default function PainelDoTime() {
           </View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-interface CardEstatisticaProps {
-  readonly titulo: string;
-  readonly valor: string;
-}
-
-function CardEstatistica({ titulo, valor }: CardEstatisticaProps) {
-  return (
-    <View
-      className="bg-brand-primary rounded-xl justify-between px-3 py-3 items-center"
-      style={{ width: 96, minHeight: 104 }}
-    >
-      <Text className="text-color-body font-urbanist font-medium text-base text-center leading-5">
-        {titulo}
-      </Text>
-      <Text className="text-color-body font-urbanist font-bold text-3xl text-center">
-        {valor}
-      </Text>
-    </View>
   );
 }
 
