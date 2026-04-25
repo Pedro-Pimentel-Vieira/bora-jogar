@@ -6,6 +6,9 @@ import {
   Image,
   TouchableOpacity,
   ActivityIndicator,
+  Modal,
+  Pressable,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
@@ -44,6 +47,28 @@ export default function PainelDoTime() {
   const [erroJogadores, setErroJogadores] = useState(false);
 
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
+  const [menuAberto, setMenuAberto] = useState(false);
+
+  function fecharMenu() {
+    setMenuAberto(false);
+  }
+
+  function navegarComMenu(callback: () => void) {
+    fecharMenu();
+    callback();
+  }
+
+  function confirmarExclusao() {
+    fecharMenu();
+    Alert.alert(
+      "Excluir conta",
+      "Tem certeza que deseja excluir sua conta? Esta ação não pode ser desfeita.",
+      [
+        { text: "Cancelar", style: "cancel" },
+        { text: "Confirmar", style: "destructive", onPress: () => {} },
+      ]
+    );
+  }
 
   const idTime = team?.ID_time;
   const cidade = team?.cidade ?? null;
@@ -138,9 +163,9 @@ export default function PainelDoTime() {
             </Text>
             <TouchableOpacity
               hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              onPress={() => router.push("/perfil/editar")}
+              onPress={() => setMenuAberto(true)}
               accessibilityRole="button"
-              accessibilityLabel="Editar perfil"
+              accessibilityLabel="Abrir menu de opções"
             >
               <MoreVertical color="#EDEDED" size={24} />
             </TouchableOpacity>
@@ -337,6 +362,102 @@ export default function PainelDoTime() {
             </TouchableOpacity>
           </View>
       </ScrollView>
+
+      <Modal
+        visible={menuAberto}
+        transparent
+        animationType="fade"
+        onRequestClose={fecharMenu}
+      >
+        <Pressable
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.4)" }}
+          onPress={fecharMenu}
+        >
+          <View
+            style={{
+              position: "absolute",
+              top: 80,
+              right: 20,
+              minWidth: 220,
+              backgroundColor: "#2A2A2A",
+              borderRadius: 12,
+              borderWidth: 1,
+              borderColor: "#4F4F4F",
+              overflow: "hidden",
+              shadowColor: "#000",
+              shadowOffset: { width: 0, height: 4 },
+              shadowOpacity: 0.3,
+              shadowRadius: 8,
+              elevation: 8,
+            }}
+          >
+            <ItemMenu
+              label="Editar perfil"
+              onPress={() =>
+                navegarComMenu(() => router.push("/(tabs)/perfil/editar"))
+              }
+            />
+            <SeparadorMenu />
+            <ItemMenu
+              label="Adicionar jogadores"
+              onPress={() =>
+                navegarComMenu(() =>
+                  Alert.alert(
+                    "Em breve",
+                    "A tela de adicionar jogadores ainda não está disponível."
+                  )
+                )
+              }
+            />
+            <SeparadorMenu />
+            <ItemMenu
+              label="Editar disponibilidade"
+              onPress={() =>
+                navegarComMenu(() =>
+                  Alert.alert(
+                    "Em breve",
+                    "A tela de editar disponibilidade ainda não está disponível."
+                  )
+                )
+              }
+            />
+            <SeparadorMenu />
+            <ItemMenu
+              label="Excluir conta"
+              destrutivo
+              onPress={confirmarExclusao}
+            />
+          </View>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
+}
+
+interface ItemMenuProps {
+  readonly label: string;
+  readonly onPress: () => void;
+  readonly destrutivo?: boolean;
+}
+
+function ItemMenu({ label, onPress, destrutivo }: ItemMenuProps) {
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      style={{ paddingHorizontal: 16, paddingVertical: 14 }}
+    >
+      <Text
+        className="font-urbanist text-base"
+        style={{ color: destrutivo ? "#FF6B6B" : "#EDEDED" }}
+      >
+        {label}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
+function SeparadorMenu() {
+  return <View style={{ height: 1, backgroundColor: "#3A3A3A" }} />;
 }
