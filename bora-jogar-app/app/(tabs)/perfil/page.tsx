@@ -200,75 +200,94 @@ export default function PainelDoTime() {
           </View>
 
           {/* 3. Card de Saldo Atual */}
-          <View className="bg-brand-primary rounded-2xl px-5 py-5 mb-8">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-color-body font-urbanist font-bold text-base">
-                Saldo atual
-              </Text>
-              <TouchableOpacity
-                onPress={() => setMostrarSaldo((prev) => !prev)}
-                hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-                accessibilityRole="button"
-                accessibilityLabel={
-                  mostrarSaldo ? "Ocultar saldo" : "Mostrar saldo"
-                }
-              >
-                {mostrarSaldo ? (
-                  <Eye size={20} color="#EDEDED" />
-                ) : (
-                  <EyeOff size={20} color="#EDEDED" />
-                )}
-              </TouchableOpacity>
-            </View>
-
-            {loadingResumo ? (
-              <View className="py-4">
-                <ActivityIndicator size="small" color="#EDEDED" />
+          <View
+            className="rounded-2xl mb-8 overflow-hidden"
+            style={{
+              borderWidth: 1,
+              borderColor: "#2D7D41",
+              backgroundColor: "#2F3133",
+            }}
+          >
+            <View className="bg-brand-primary px-5 py-5">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-color-body font-urbanist font-bold text-base">
+                  Saldo atual
+                </Text>
+                <TouchableOpacity
+                  onPress={() => setMostrarSaldo((prev) => !prev)}
+                  hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                  accessibilityRole="button"
+                  accessibilityLabel={
+                    mostrarSaldo ? "Ocultar saldo" : "Mostrar saldo"
+                  }
+                >
+                  {mostrarSaldo ? (
+                    <Eye size={20} color="#EDEDED" />
+                  ) : (
+                    <EyeOff size={20} color="#EDEDED" />
+                  )}
+                </TouchableOpacity>
               </View>
-            ) : erroResumo ? (
-              <Text className="text-color-body font-urbanist text-sm mt-3">
-                Não foi possível carregar o saldo.
-              </Text>
-            ) : (
-              <>
+
+              {loadingResumo ? (
+                <View className="py-4">
+                  <ActivityIndicator size="small" color="#EDEDED" />
+                </View>
+              ) : erroResumo ? (
+                <Text className="text-color-body font-urbanist text-sm mt-3">
+                  Não foi possível carregar o saldo.
+                </Text>
+              ) : (
                 <Text className="text-color-body font-urbanist font-bold text-3xl mt-2">
                   {mostrarSaldo
                     ? formatarMoeda(resumo?.saldoAtual ?? 0)
                     : "R$ ••••••"}
                 </Text>
+              )}
+            </View>
 
-                <View
-                  className="mt-4 gap-2 rounded-xl px-4 py-3"
-                  style={{ backgroundColor: "#2A2A2A" }}
-                >
-                  <View className="flex-row justify-between">
-                    <Text className="text-color-body font-urbanist text-sm">
-                      Saídas do mês
-                    </Text>
-                    <Text className="text-red-300 font-urbanist font-bold text-sm">
-                      {mostrarSaldo
-                        ? `R$ - ${(resumo?.saidasMes ?? 0).toLocaleString(
-                            "pt-BR",
-                            { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                          )}`
-                        : "R$ ••••"}
-                    </Text>
-                  </View>
-                  <View className="flex-row justify-between">
-                    <Text className="text-color-body font-urbanist text-sm">
-                      Entradas do mês
-                    </Text>
-                    <Text className="text-green-200 font-urbanist font-bold text-sm">
-                      {mostrarSaldo
-                        ? `R$ + ${(resumo?.entradasMes ?? 0).toLocaleString(
-                            "pt-BR",
-                            { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-                          )}`
-                        : "R$ ••••"}
-                    </Text>
-                  </View>
+            {!loadingResumo && !erroResumo && (
+              <View className="px-4 py-3 gap-1.5" style={{ backgroundColor: "#343638" }}>
+                <View className="flex-row items-center justify-between">
+                  <Text
+                    className="font-urbanist text-sm"
+                    style={{ color: "#EC6A5F" }}
+                  >
+                    Saídas do mês
+                  </Text>
+                  <Text
+                    className="font-urbanist font-semibold text-sm"
+                    style={{ color: "#EC6A5F" }}
+                  >
+                    {mostrarSaldo
+                      ? `R$ - ${(resumo?.saidasMes ?? 0).toLocaleString(
+                          "pt-BR",
+                          { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                        )}`
+                      : "R$ ••••"}
+                  </Text>
                 </View>
-              </>
+
+                <View className="flex-row items-center justify-between">
+                  <Text
+                    className="font-urbanist text-sm"
+                    style={{ color: "#58C664" }}
+                  >
+                    Entradas do mês
+                  </Text>
+                  <Text
+                    className="font-urbanist font-semibold text-sm"
+                    style={{ color: "#58C664" }}
+                  >
+                    {mostrarSaldo
+                      ? `R$ + ${(resumo?.entradasMes ?? 0).toLocaleString(
+                          "pt-BR",
+                          { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+                        )}`
+                      : "R$ ••••"}
+                  </Text>
+                </View>
+              </View>
             )}
           </View>
 
