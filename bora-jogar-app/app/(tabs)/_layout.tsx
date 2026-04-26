@@ -72,6 +72,13 @@ export default function TabLayout() {
                 }}
             />
             <Tabs.Screen
+                name="perfil/adicionarJogador"
+                options={{
+                    title: "Adicionar jogador",
+                    href: null, // oculta da tabBar (ainda mostra a tabBar na tela)
+                }}
+            />
+            <Tabs.Screen
                 name="notificacoes/page"
                 options={{
                     title: "Notificações",

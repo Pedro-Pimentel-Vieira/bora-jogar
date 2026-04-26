@@ -402,10 +402,7 @@ export default function PainelDoTime() {
               label="Adicionar jogadores"
               onPress={() =>
                 navegarComMenu(() =>
-                  Alert.alert(
-                    "Em breve",
-                    "A tela de adicionar jogadores ainda não está disponível."
-                  )
+                  router.push("/(tabs)/perfil/adicionarJogador")
                 )
               }
             />
