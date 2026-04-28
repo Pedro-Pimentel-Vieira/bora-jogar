@@ -1,7 +1,6 @@
 import React, { useRef, useState } from "react";
 import {
   View,
-  Text,
   ScrollView,
   Image,
   TouchableOpacity,
@@ -15,15 +14,36 @@ import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Feather, FontAwesome } from "@expo/vector-icons";
 
+import { useAuth } from "@/context/authContext";
+import { useTeam } from "@/context/teamContext";
+import api from "@/services/axios";
 import Header from "@/components/header";
 import Botao from "@/components/botao";
 import Input from "@/components/input";
 
 const ROTA_PERFIL = "/(tabs)/perfil/page" as const;
 
+function parsearData(valor: string): Date | null {
+  // DD/MM/AAAA — usa Date.UTC para evitar desvio de fuso horário
+  const partesBR = valor.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (partesBR) {
+    const [, dia, mes, ano] = partesBR;
+    const d = new Date(Date.UTC(Number(ano), Number(mes) - 1, Number(dia)));
+    if (!isNaN(d.getTime())) return d;
+  }
+  // Outros formatos (ex: "2000-01-01") — já são interpretados como UTC pelo spec
+  const d = new Date(valor);
+  if (!isNaN(d.getTime())) return d;
+  return null;
+}
+
 export default function AdicionarJogador() {
+  const { user } = useAuth();
+  const { team, fetchTeamResumo } = useTeam();
+
   const [imagemTemporaria, setImagemTemporaria] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [salvando, setSalvando] = useState(false);
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -73,18 +93,141 @@ export default function AdicionarJogador() {
     }
   }
 
-  function adicionarJogador() {
-    // TODO: integrar com a API quando o endpoint estiver disponível.
-    console.log("Novo jogador (placeholder):", {
-      nome,
-      email,
-      cpf,
-      posicao,
-      instagram,
-      dataNascimento,
-      numeroCamisa,
-      foto: imagemTemporaria?.uri ?? null,
-    });
+  async function adicionarJogador() {
+    if (!nome.trim()) {
+      Alert.alert("Campo obrigatório", "Informe o nome do jogador.");
+      return;
+    }
+    if (!email.trim()) {
+      Alert.alert("Campo obrigatório", "Informe o e-mail do jogador.");
+      return;
+    }
+    if (!dataNascimento.trim()) {
+      Alert.alert("Campo obrigatório", "Informe a data de nascimento.");
+      return;
+    }
+    if (!numeroCamisa.trim()) {
+      Alert.alert("Campo obrigatório", "Informe o número da camisa.");
+      return;
+    }
+    if (isNaN(Number(numeroCamisa.trim()))) {
+      Alert.alert("Campo inválido", "O número da camisa deve ser um número.");
+      return;
+    }
+    if (!team?.ID_time) {
+      Alert.alert("Erro", "Não foi possível identificar o time.");
+      return;
+    }
+
+    const dataConvertida = parsearData(dataNascimento.trim());
+    if (!dataConvertida) {
+      Alert.alert(
+        "Data inválida",
+        "Informe a data de nascimento no formato DD/MM/AAAA."
+      );
+      return;
+    }
+
+    const partes = nome.trim().split(/\s+/);
+    const NM_jogador = partes[0];
+    const sobrenome = partes.slice(1).join(" ") || "";
+
+    try {
+      setSalvando(true);
+
+      // Passo 1: criar jogador
+      console.log(`[AdicionarJogador] Passo 1 — POST /usuario/jogador`, {
+        NM_jogador,
+        sobrenome,
+        email: email.trim(),
+        DT_nascimento: dataConvertida.toISOString(),
+        N_camisa: Number(numeroCamisa),
+      });
+      const resJogador = await api.post("/usuario/jogador", {
+        NM_jogador,
+        sobrenome,
+        email: email.trim(),
+        ...(cpf.trim() ? { cpf: cpf.trim() } : {}),
+        ...(instagram.trim() ? { URL_instagram: instagram.trim() } : {}),
+        ...(posicao.trim() ? { posicao: posicao.trim() } : {}),
+        DT_nascimento: dataConvertida.toISOString(),
+        N_camisa: Number(numeroCamisa),
+        media: 0,
+      });
+      console.log("[AdicionarJogador] Passo 1 — sucesso:", resJogador.data);
+
+      const idJogador =
+        resJogador.data?.jogador?.ID_jogador ?? null;
+      if (!idJogador) {
+        throw new Error("ID do jogador não retornado pela API.");
+      }
+
+      // Passo 2: vincular jogador ao time
+      console.log(
+        `[AdicionarJogador] Passo 2 — POST /time/${team.ID_time}/jogador/${idJogador}`
+      );
+      const resVinculo = await api.post(
+        `/time/${team.ID_time}/jogador/${idJogador}`
+      );
+      console.log("[AdicionarJogador] Passo 2 — sucesso:", resVinculo.data);
+
+      // Passo 3: upload de foto (se houver)
+      if (imagemTemporaria) {
+        console.log(
+          `[AdicionarJogador] Passo 3 — POST /jogador/${idJogador}/foto`
+        );
+        try {
+          const formData = new FormData();
+          if (Platform.OS === "web" && (imagemTemporaria as any).file) {
+            formData.append("foto", (imagemTemporaria as any).file);
+          } else {
+            formData.append("foto", {
+              uri: imagemTemporaria.uri,
+              name: imagemTemporaria.fileName || "foto-jogador.jpg",
+              type: imagemTemporaria.mimeType || "image/jpeg",
+            } as any);
+          }
+          const resFoto = await api.post(`/jogador/${idJogador}/foto`, formData, {
+            headers: { "Content-Type": "multipart/form-data" },
+          });
+          console.log("[AdicionarJogador] Passo 3 — sucesso:", resFoto.data);
+        } catch (uploadError: any) {
+          console.error(
+            "[AdicionarJogador] Passo 3 — erro no upload:",
+            JSON.stringify(uploadError?.response?.data ?? uploadError?.message ?? uploadError)
+          );
+          Alert.alert(
+            "Jogador adicionado com aviso",
+            uploadError?.response?.data?.message ??
+              "O jogador foi criado, mas não foi possível enviar a foto."
+          );
+        }
+      }
+
+      // Passo 4: atualizar lista e navegar
+      console.log("[AdicionarJogador] Passo 4 — fetchTeamResumo");
+      if (user?.ID_usuario) {
+        await fetchTeamResumo(user.ID_usuario);
+      }
+      console.log("[AdicionarJogador] Passo 4 — concluído, navegando para perfil");
+
+      Alert.alert("Sucesso", "Jogador adicionado com sucesso!", [
+        { text: "OK", onPress: voltarParaPerfil },
+      ]);
+    } catch (error: any) {
+      console.error(
+        "ERRO COMPLETO:",
+        JSON.stringify(error?.response?.data ?? error?.message ?? error)
+      );
+      Alert.alert(
+        "Erro",
+        error?.response?.data?.message ??
+          error?.message ??
+          "Erro desconhecido ao adicionar jogador"
+      );
+    } finally {
+      setSalvando(false);
+    }
   }
 
   return (
@@ -146,6 +289,8 @@ export default function AdicionarJogador() {
 
               <TouchableOpacity
                 onPress={selecionarFoto}
+                disabled={salvando}
+                activeOpacity={salvando ? 1 : 0.7}
                 accessibilityRole="button"
                 accessibilityLabel="Editar foto do jogador"
                 style={{
@@ -171,7 +316,7 @@ export default function AdicionarJogador() {
           <Input
             label="Nome"
             semMargem
-            placeholder="Nome do jogador"
+            placeholder="Nome e sobrenome do jogador"
             value={nome}
             onChangeText={setNome}
             enterKeyHint="next"
@@ -245,9 +390,10 @@ export default function AdicionarJogador() {
             ref={dataNascimentoRef}
             label="Data de nascimento"
             semMargem
-            placeholder="Data de nascimento do jogador"
+            placeholder="DD/MM/AAAA"
             value={dataNascimento}
             onChangeText={setDataNascimento}
+            keyboardType="numeric"
             enterKeyHint="next"
             returnKeyType="next"
             onSubmitEditing={() => numeroCamisaRef.current?.focus()}
@@ -270,9 +416,9 @@ export default function AdicionarJogador() {
           <View style={{ marginTop: 32 }} />
 
           <Botao
-            texto="Adicionar Jogador"
+            texto={salvando ? "Adicionando..." : "Adicionar Jogador"}
             variant="primary"
-            estaSubmetendo={false}
+            estaSubmetendo={salvando}
             onPress={adicionarJogador}
           />
 
@@ -281,7 +427,7 @@ export default function AdicionarJogador() {
           <Botao
             texto="Cancelar"
             variant="secondary"
-            estaSubmetendo={false}
+            estaSubmetendo={salvando}
             onPress={voltarParaPerfil}
           />
         </ScrollView>

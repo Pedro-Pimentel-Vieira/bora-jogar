@@ -1,4 +1,4 @@
-import { TouchableOpacity, Text } from "react-native";
+import { TouchableOpacity, Text, ActivityIndicator, View } from "react-native";
 import React from "react";
 
 // Componente de botão reutilizável
@@ -40,13 +40,22 @@ export default function Botao({ texto, variant = 'primary', onPress, estaSubmete
         }
     };
 
+    const spinnerColor = variant === 'primary' ? '#1A1A1A' : '#25C552';
+
     return (
-        <TouchableOpacity 
-            onPress={onPress} 
+        <TouchableOpacity
+            onPress={onPress}
             disabled={estaSubmetendo}
             className={`w-full h-12 rounded-lg justify-center items-center ${getButtonStyle()}`}
         >
-            <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+            {estaSubmetendo ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ActivityIndicator size="small" color={spinnerColor} />
+                    <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+                </View>
+            ) : (
+                <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+            )}
         </TouchableOpacity>
     );
 }
