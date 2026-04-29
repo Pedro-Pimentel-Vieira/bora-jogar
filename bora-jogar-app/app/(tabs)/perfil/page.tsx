@@ -9,6 +9,7 @@ import {
   Modal,
   Pressable,
   Alert,
+  TouchableWithoutFeedback,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
@@ -19,6 +20,7 @@ import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
+const ImagemExcluirConta = require("../../../assets/images/Forgot password-bro 1.png");
 import BlocoJogador, { JogadorData } from "@/components/convites/blocoJogador";
 
 interface TransacaoResumo {
@@ -35,7 +37,7 @@ function formatarMoeda(valor: number) {
 }
 
 export default function PainelDoTime() {
-  const { user } = useAuth();
+  const { user, signOut } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
 
   const [resumo, setResumo] = useState<TransacaoResumo | null>(null);
@@ -48,6 +50,8 @@ export default function PainelDoTime() {
 
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
   const [menuAberto, setMenuAberto] = useState(false);
+  const [modalExcluirVisivel, setModalExcluirVisivel] = useState(false);
+  const [excluindoConta, setExcluindoConta] = useState(false);
 
   function fecharMenu() {
     setMenuAberto(false);
@@ -58,16 +62,23 @@ export default function PainelDoTime() {
     callback();
   }
 
-  function confirmarExclusao() {
-    fecharMenu();
-    Alert.alert(
-      "Excluir conta",
-      "Tem certeza que deseja excluir sua conta? Esta ação não pode ser desfeita.",
-      [
-        { text: "Cancelar", style: "cancel" },
-        { text: "Confirmar", style: "destructive", onPress: () => {} },
-      ]
-    );
+  async function excluirConta() {
+    if (!user?.ID_usuario || excluindoConta) {
+      return;
+    }
+
+    try {
+      setExcluindoConta(true);
+      await api.delete(`/usuario/${user.ID_usuario}`);
+      setModalExcluirVisivel(false);
+      await signOut();
+      router.replace("/login/logar");
+    } catch (error) {
+      console.log("Erro ao excluir conta:", error);
+      Alert.alert("Erro", "Não foi possível excluir a conta. Tente novamente.");
+    } finally {
+      setExcluindoConta(false);
+    }
   }
 
   const idTime = team?.ID_time;
@@ -430,10 +441,103 @@ export default function PainelDoTime() {
             <ItemMenu
               label="Excluir conta"
               destrutivo
-              onPress={confirmarExclusao}
+              onPress={() => { fecharMenu(); setModalExcluirVisivel(true); }}
             />
           </View>
         </Pressable>
+      </Modal>
+
+      <Modal
+        visible={modalExcluirVisivel}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setModalExcluirVisivel(false)}
+      >
+        <TouchableWithoutFeedback onPress={() => setModalExcluirVisivel(false)}
+                    disabled={excluindoConta}>
+          <View style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.6)",
+            alignItems: "center",
+            justifyContent: "center",
+            paddingHorizontal: 32,
+          }}>
+            <TouchableWithoutFeedback onPress={() => {}}>
+              <View style={{
+                backgroundColor: "#3D3D3D",
+                borderRadius: 16,
+                alignItems: "center",
+                paddingHorizontal: 24,
+                paddingTop: 24,
+                paddingBottom: 0,
+                width: "100%",
+              }}>
+
+                {/* Imagem */}
+                <Image
+                  source={ImagemExcluirConta}
+                  style={{ width: 160, height: 160 }}
+                  resizeMode="contain"
+                />
+
+                {/* Texto */}
+                <Text style={{
+                  color: "#EDEDED",
+                  fontSize: 14,
+                  textAlign: "center",
+                  marginTop: 12,
+                  lineHeight: 20,
+                }}>
+                  Você está prestes a{" "}
+                  <Text style={{ fontWeight: "bold" }}>excluir</Text>
+                  {" "}a sua conta.{"\n"}
+                  Tem certeza que deseja prosseguir com esta ação?
+                </Text>
+
+                {/* Linha divisória entre texto e botões */}
+                <View style={{
+                  width: "100%",
+                  height: 1,
+                  backgroundColor: "#555555",
+                  marginTop: 24,
+                }} />
+
+                {/* Botões */}
+                <View style={{
+                  flexDirection: "row",
+                  width: "100%",
+                }}>
+                  <TouchableOpacity
+                    onPress={() => setModalExcluirVisivel(false)}
+                    disabled={excluindoConta}
+                    style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
+                  >
+                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                      Cancelar
+                    </Text>
+                  </TouchableOpacity>
+
+                  {/* Linha divisória vertical entre os botões */}
+                  <View style={{
+                    width: 1,
+                    backgroundColor: "#555555",
+                  }} />
+
+                  <TouchableOpacity
+                    onPress={excluirConta}
+                    disabled={excluindoConta}
+                    style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
+                  >
+                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                      {excluindoConta ? "Excluindo..." : "Prosseguir"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
       </Modal>
     </SafeAreaView>
   );
