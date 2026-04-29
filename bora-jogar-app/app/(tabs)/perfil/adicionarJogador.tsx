@@ -1,6 +1,7 @@
 import React, { useRef, useState } from "react";
 import {
   View,
+  Text,
   ScrollView,
   Image,
   TouchableOpacity,
@@ -13,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Feather, FontAwesome } from "@expo/vector-icons";
+import * as Yup from "yup";
 
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
@@ -22,6 +24,41 @@ import Botao from "@/components/botao";
 import Input from "@/components/input";
 
 const ROTA_PERFIL = "/(tabs)/perfil/page" as const;
+
+const schema = Yup.object({
+  nome: Yup.string().required("Este campo é obrigatório"),
+  email: Yup.string()
+    .required("Este campo é obrigatório")
+    .email("E-mail inválido"),
+  cpf: Yup.string()
+    .optional()
+    .test("cpf-valido", "CPF inválido", (valor) => {
+      if (!valor || valor.trim() === "") return true;
+      const nums = valor.replace(/\D/g, "");
+      if (nums.length !== 11 || /^(\d)\1+$/.test(nums)) return false;
+      let soma = 0;
+      for (let i = 0; i < 9; i++) soma += Number(nums[i]) * (10 - i);
+      let r = (soma * 10) % 11;
+      if (r === 10 || r === 11) r = 0;
+      if (r !== Number(nums[9])) return false;
+      soma = 0;
+      for (let i = 0; i < 10; i++) soma += Number(nums[i]) * (11 - i);
+      r = (soma * 10) % 11;
+      if (r === 10 || r === 11) r = 0;
+      return r === Number(nums[10]);
+    }),
+  dataNascimento: Yup.string().required("Este campo é obrigatório"),
+  numeroCamisa: Yup.string()
+    .required("Este campo é obrigatório")
+    .test("numero-valido", "Deve ser um número", (v) => !isNaN(Number(v))),
+});
+
+function mascararData(valor: string): string {
+  const nums = valor.replace(/\D/g, "").slice(0, 8);
+  if (nums.length <= 2) return nums;
+  if (nums.length <= 4) return `${nums.slice(0, 2)}/${nums.slice(2)}`;
+  return `${nums.slice(0, 2)}/${nums.slice(2, 4)}/${nums.slice(4)}`;
+}
 
 function parsearData(valor: string): Date | null {
   // DD/MM/AAAA — usa Date.UTC para evitar desvio de fuso horário
@@ -44,6 +81,7 @@ export default function AdicionarJogador() {
   const [imagemTemporaria, setImagemTemporaria] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
   const [salvando, setSalvando] = useState(false);
+  const [erros, setErros] = useState<Record<string, string>>({});
 
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
@@ -64,6 +102,27 @@ export default function AdicionarJogador() {
 
   function voltarParaPerfil() {
     router.replace(ROTA_PERFIL);
+  }
+
+  function cancelar() {
+    setNome("");
+    setEmail("");
+    setCpf("");
+    setPosicao("");
+    setInstagram("");
+    setDataNascimento("");
+    setNumeroCamisa("");
+    setImagemTemporaria(null);
+    setErros({});
+    voltarParaPerfil();
+  }
+
+  function mostrarErro(titulo: string, mensagem: string) {
+    if (Platform.OS === "web") {
+      window.alert(`${titulo}\n\n${mensagem}`);
+    } else {
+      Alert.alert(titulo, mensagem);
+    }
   }
 
   async function selecionarFoto() {
@@ -94,34 +153,32 @@ export default function AdicionarJogador() {
   }
 
   async function adicionarJogador() {
-    if (!nome.trim()) {
-      Alert.alert("Campo obrigatório", "Informe o nome do jogador.");
-      return;
+    setErros({});
+
+    try {
+      await schema.validate(
+        { nome, email, cpf, dataNascimento, numeroCamisa },
+        { abortEarly: false }
+      );
+    } catch (err: any) {
+      if (err instanceof Yup.ValidationError) {
+        const novosErros: Record<string, string> = {};
+        err.inner.forEach((e) => {
+          if (e.path) novosErros[e.path] = e.message;
+        });
+        setErros(novosErros);
+        return;
+      }
     }
-    if (!email.trim()) {
-      Alert.alert("Campo obrigatório", "Informe o e-mail do jogador.");
-      return;
-    }
-    if (!dataNascimento.trim()) {
-      Alert.alert("Campo obrigatório", "Informe a data de nascimento.");
-      return;
-    }
-    if (!numeroCamisa.trim()) {
-      Alert.alert("Campo obrigatório", "Informe o número da camisa.");
-      return;
-    }
-    if (isNaN(Number(numeroCamisa.trim()))) {
-      Alert.alert("Campo inválido", "O número da camisa deve ser um número.");
-      return;
-    }
+
     if (!team?.ID_time) {
-      Alert.alert("Erro", "Não foi possível identificar o time.");
+      mostrarErro("Erro", "Não foi possível identificar o time.");
       return;
     }
 
     const dataConvertida = parsearData(dataNascimento.trim());
     if (!dataConvertida) {
-      Alert.alert(
+      mostrarErro(
         "Data inválida",
         "Informe a data de nascimento no formato DD/MM/AAAA."
       );
@@ -196,7 +253,7 @@ export default function AdicionarJogador() {
             "[AdicionarJogador] Passo 3 — erro no upload:",
             JSON.stringify(uploadError?.response?.data ?? uploadError?.message ?? uploadError)
           );
-          Alert.alert(
+          mostrarErro(
             "Jogador adicionado com aviso",
             uploadError?.response?.data?.message ??
               "O jogador foi criado, mas não foi possível enviar a foto."
@@ -211,15 +268,20 @@ export default function AdicionarJogador() {
       }
       console.log("[AdicionarJogador] Passo 4 — concluído, navegando para perfil");
 
-      Alert.alert("Sucesso", "Jogador adicionado com sucesso!", [
-        { text: "OK", onPress: voltarParaPerfil },
-      ]);
+      if (Platform.OS === "web") {
+        window.alert("Jogador adicionado com sucesso!");
+        voltarParaPerfil();
+      } else {
+        Alert.alert("Sucesso", "Jogador adicionado com sucesso!", [
+          { text: "OK", onPress: voltarParaPerfil },
+        ]);
+      }
     } catch (error: any) {
       console.error(
         "ERRO COMPLETO:",
         JSON.stringify(error?.response?.data ?? error?.message ?? error)
       );
-      Alert.alert(
+      mostrarErro(
         "Erro",
         error?.response?.data?.message ??
           error?.message ??
@@ -323,6 +385,11 @@ export default function AdicionarJogador() {
             returnKeyType="next"
             onSubmitEditing={() => emailRef.current?.focus()}
           />
+          {erros.nome && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erros.nome}
+            </Text>
+          )}
 
           <View className="mt-4" />
 
@@ -339,6 +406,11 @@ export default function AdicionarJogador() {
             returnKeyType="next"
             onSubmitEditing={() => cpfRef.current?.focus()}
           />
+          {erros.email && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erros.email}
+            </Text>
+          )}
 
           <View className="mt-4" />
 
@@ -354,6 +426,11 @@ export default function AdicionarJogador() {
             returnKeyType="next"
             onSubmitEditing={() => posicaoRef.current?.focus()}
           />
+          {erros.cpf && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erros.cpf}
+            </Text>
+          )}
 
           <View className="mt-4" />
 
@@ -392,12 +469,17 @@ export default function AdicionarJogador() {
             semMargem
             placeholder="DD/MM/AAAA"
             value={dataNascimento}
-            onChangeText={setDataNascimento}
+            onChangeText={(v) => setDataNascimento(mascararData(v))}
             keyboardType="numeric"
             enterKeyHint="next"
             returnKeyType="next"
             onSubmitEditing={() => numeroCamisaRef.current?.focus()}
           />
+          {erros.dataNascimento && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erros.dataNascimento}
+            </Text>
+          )}
 
           <View className="mt-4" />
 
@@ -412,6 +494,11 @@ export default function AdicionarJogador() {
             enterKeyHint="done"
             returnKeyType="done"
           />
+          {erros.numeroCamisa && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erros.numeroCamisa}
+            </Text>
+          )}
 
           <View style={{ marginTop: 32 }} />
 
@@ -427,8 +514,8 @@ export default function AdicionarJogador() {
           <Botao
             texto="Cancelar"
             variant="secondary"
-            estaSubmetendo={salvando}
-            onPress={voltarParaPerfil}
+            estaSubmetendo={false}
+            onPress={cancelar}
           />
         </ScrollView>
       </KeyboardAvoidingView>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -11,7 +11,7 @@ import {
   Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
@@ -84,6 +84,14 @@ export default function PainelDoTime() {
       fetchTeamResumo(user.ID_usuario);
     }
   }, [user?.ID_usuario, team, fetchTeamResumo]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.ID_usuario) {
+        fetchTeamResumo(user.ID_usuario);
+      }
+    }, [user?.ID_usuario])
+  );
 
   useEffect(() => {
     async function buscarResumo() {
@@ -350,7 +358,7 @@ export default function PainelDoTime() {
             )}
 
             <TouchableOpacity
-              onPress={() => {}}
+              onPress={() => router.push("/(tabs)/perfil/adicionarJogador")}
               activeOpacity={0.7}
               accessibilityRole="button"
               className="mt-5 w-full h-12 items-center justify-center border border-brand-primary"
