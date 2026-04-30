@@ -100,8 +100,12 @@ export default function AdicionarJogador() {
 
   const fotoExibida = imagemTemporaria?.uri ?? null;
 
-  function voltarParaPerfil() {
-    router.replace(ROTA_PERFIL);
+  function voltarParaPerfil(atualizou = false) {
+    if (atualizou) {
+      router.replace({ pathname: ROTA_PERFIL, params: { refresh: Date.now().toString() } });
+    } else {
+      router.replace(ROTA_PERFIL);
+    }
   }
 
   function cancelar() {
@@ -114,7 +118,7 @@ export default function AdicionarJogador() {
     setNumeroCamisa("");
     setImagemTemporaria(null);
     setErros({});
-    voltarParaPerfil();
+    voltarParaPerfil(false);
   }
 
   function mostrarErro(titulo: string, mensagem: string) {
@@ -270,10 +274,10 @@ export default function AdicionarJogador() {
 
       if (Platform.OS === "web") {
         window.alert("Jogador adicionado com sucesso!");
-        voltarParaPerfil();
+        voltarParaPerfil(true);
       } else {
         Alert.alert("Sucesso", "Jogador adicionado com sucesso!", [
-          { text: "OK", onPress: voltarParaPerfil },
+          { text: "OK", onPress: () => voltarParaPerfil(true) },
         ]);
       }
     } catch (error: any) {

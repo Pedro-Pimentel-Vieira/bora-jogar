@@ -12,7 +12,7 @@ import {
   TouchableWithoutFeedback,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { router, useFocusEffect } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
@@ -96,23 +96,21 @@ export default function PainelDoTime() {
     }
   }, [user?.ID_usuario, team, fetchTeamResumo]);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (user?.ID_usuario) {
-        fetchTeamResumo(user.ID_usuario);
-      }
-    }, [user?.ID_usuario])
-  );
+  const params = useLocalSearchParams();
 
   useEffect(() => {
-    async function buscarResumo() {
+    if (user?.ID_usuario) {
+      fetchTeamResumo(user.ID_usuario);
+    }
+
+    async function recarregarDados() {
       if (!idTime) return;
+      
+      // Buscar resumo financeiro
       try {
         setLoadingResumo(true);
         setErroResumo(false);
-        const response = await api.get<TransacaoResumo>(
-          `/transacao/resumo/${idTime}`
-        );
+        const response = await api.get<TransacaoResumo>(`/transacao/resumo/${idTime}`);
         setResumo(response.data);
       } catch (error) {
         console.log("Erro ao buscar resumo financeiro:", error);
@@ -121,14 +119,8 @@ export default function PainelDoTime() {
       } finally {
         setLoadingResumo(false);
       }
-    }
 
-    buscarResumo();
-  }, [idTime]);
-
-  useEffect(() => {
-    async function buscarJogadores() {
-      if (!idTime) return;
+      // Buscar jogadores
       try {
         setLoadingJogadores(true);
         setErroJogadores(false);
@@ -143,8 +135,8 @@ export default function PainelDoTime() {
       }
     }
 
-    buscarJogadores();
-  }, [idTime]);
+    recarregarDados();
+  }, [user?.ID_usuario, idTime, params.refresh]);
 
   if (loadingTeam) {
     return (
