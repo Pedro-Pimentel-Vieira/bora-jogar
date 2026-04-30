@@ -117,7 +117,10 @@ export default function TelaInicial() {
                 <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}>
                     {/* Topo com logo, nome do time e notificações */}
                     <View className='flex flex-row justify-between items-center'>
-                        <View className='flex flex-row gap-4 items-center'>
+                        <TouchableOpacity 
+                            className='flex flex-row gap-4 items-center'
+                            onPress={() => router.push('/(tabs)/perfil/page')}
+                        >
                             {team?.anexo?.public_url ? (
                                 <Image
                                 source={{ uri: team.anexo.public_url }}
@@ -131,7 +134,7 @@ export default function TelaInicial() {
                             <View>
                                 <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
                             </View>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity onPress={() => { router.push('/(tabs)/notificacoes/page') }}> 
                             {/* Ícone de notificação */}
                             <Feather name='bell' size={24} color={'white'}/>
