@@ -100,6 +100,13 @@ export default function TabLayout() {
                 }}
             />
             <Tabs.Screen
+                name="convites/criarConvite"
+                options={{
+                    title: "Criar Convite",
+                    href: null,
+                }}
+            />
+            <Tabs.Screen
                 name="ultimosJogos/page"
                 options={{
                     title: "Últimos Jogos",

@@ -19,6 +19,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Modal from "react-native-modal";
 import CalendarioJogos, { DiaComJogo } from "@/components/calendarioJogos";
+import { router } from "expo-router";
 
 interface Anexo {
   id: number;
@@ -221,7 +222,20 @@ export default function Buscar() {
       return [time, ...semDuplicado].slice(0, 5);
     });
 
-    // depois botar um router.push aqui para levar a tela do time
+    router.push({
+      pathname: "/(tabs)/convites/criarConvite",
+      params: {
+        idTime: String(time.ID_time),
+        nomeTime: time.NM_time,
+        fotoTime: time.anexo?.public_url ?? time.Anexo?.public_url ?? "",
+        localizacao: formatarEndereco(time.endereco),
+        categoria:
+          time.categoria?.map((cat) => cat.categoria).filter(Boolean).join(", ") ||
+          time.Categoria ||
+          "Categoria nao informada",
+        jogadores: String(time.totalJogadores ?? 0),
+      },
+    });
   }
 
   async function handleToggleFavorito(idTime: number) {
