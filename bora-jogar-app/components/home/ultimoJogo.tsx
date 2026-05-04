@@ -1,6 +1,7 @@
 import { AntDesign } from "@expo/vector-icons";
 import React from "react";
 import { View, Text, Touchable, TouchableOpacity, Image } from "react-native";
+import { router } from "expo-router";
 
 interface ProximoJogoProps {
     readonly data: string;
@@ -11,7 +12,8 @@ interface ProximoJogoProps {
     readonly participantes: number;
     readonly golsTimeUm: number;
     readonly golsTimeDois: number;
-    readonly verMais: () => void;
+    readonly ID_partida?: number;
+    readonly verMais?: () => void;
 }
 
 function EscudoTime({
@@ -40,7 +42,7 @@ function EscudoTime({
 }
 
 
-export default function UltimoJogo({ data, nomeTime1, nomeTime2, fotoTime1, fotoTime2, participantes, golsTimeUm, golsTimeDois, verMais }: ProximoJogoProps) {
+export default function UltimoJogo({ data, nomeTime1, nomeTime2, fotoTime1, fotoTime2, participantes, golsTimeUm, golsTimeDois, ID_partida, verMais }: ProximoJogoProps) {
     // Formata a data para o formato "dd/mm/yyyy"
     const date = new Date(data);
 
@@ -114,7 +116,13 @@ export default function UltimoJogo({ data, nomeTime1, nomeTime2, fotoTime1, foto
                 {resultadoData}
                 </Text>
 
-                <TouchableOpacity onPress={verMais}>
+                <TouchableOpacity onPress={() => {
+                  if (ID_partida) {
+                    router.push(`/(tabs)/detalhes_partida/${ID_partida}`);
+                  } else if (verMais) {
+                    verMais();
+                  }
+                }}>
                 <Text className="text-xs font-urbanist text-brand-primary">
                     Ver detalhes
                 </Text>

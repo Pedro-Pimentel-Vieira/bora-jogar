@@ -301,7 +301,7 @@ export default function EstatisticasDoTime() {
                 participantes={0}
                 golsTimeUm={partida.gols_time_um}
                 golsTimeDois={partida.gols_time_dois}
-                verMais={() => {}}
+                ID_partida={partida.ID_partida}
               />
             ))}
           </View>

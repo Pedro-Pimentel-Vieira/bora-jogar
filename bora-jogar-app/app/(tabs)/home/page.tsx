@@ -197,7 +197,7 @@ export default function TelaInicial() {
                                     participantes={team?.totalJogadores ?? 0}
                                     golsTimeUm={partida.gols_time_um}
                                     golsTimeDois={partida.gols_time_dois}
-                                    verMais={() => {}}
+                                    ID_partida={partida.ID_partida}
                                 />
                                 ))
                             ) : (

@@ -114,6 +114,13 @@ export default function TabLayout() {
                     href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
                 }}
             />
+            <Tabs.Screen
+                name="detalhes_partida/[id]/index"
+                options={{
+                    title: "Detalhes da Partida",
+                    href: null,
+                }}
+            />
         </Tabs>
     )
 }
