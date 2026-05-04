@@ -113,6 +113,14 @@ export default function TabLayout() {
                     href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
                 }}
             />
+
+            <Tabs.Screen
+                name="estatisticas/page"
+                options={{
+                    title: "Estatísticas",
+                    href: null, // oculta da tabBar, mas ainda mostra a tabBar na tela
+                }}
+            />
         </Tabs>
     )
 }
