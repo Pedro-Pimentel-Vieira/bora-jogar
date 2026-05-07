@@ -2,6 +2,7 @@ import React from "react";
 import { Platform, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import { ArrowLeft } from "lucide-react-native";
+import { useTheme } from "@/context/themeContext";
 
 interface HeaderProps {
   titulo?: string;
@@ -20,6 +21,8 @@ export default function Header({
   onPressDireita,
   botaoDireita,
 }: HeaderProps) {
+  const { brandColor } = useTheme();
+
   function handleVoltar() {
     if (onPressVoltar) {
       onPressVoltar();
@@ -53,7 +56,7 @@ export default function Header({
         <View className="ml-3 pr-2">{botaoDireita}</View>
       ) : textoDireita ? (
         <TouchableOpacity onPress={onPressDireita} className="ml-3">
-          <Text className="text-[#25C552] font-urbanist font-medium text-[15px] underline">
+          <Text style={{ color: brandColor }} className="font-urbanist font-medium text-[15px] underline">
             {textoDireita}
           </Text>
         </TouchableOpacity>

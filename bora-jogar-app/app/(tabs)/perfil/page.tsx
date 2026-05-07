@@ -18,6 +18,7 @@ import { FontAwesome } from "@expo/vector-icons";
 
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
+import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 const ImagemExcluirConta = require("../../../assets/images/Forgot password-bro 1.png");
@@ -39,6 +40,7 @@ function formatarMoeda(valor: number) {
 export default function PainelDoTime() {
   const { user, signOut } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
+  const { brandColor } = useTheme();
 
   const [resumo, setResumo] = useState<TransacaoResumo | null>(null);
   const [loadingResumo, setLoadingResumo] = useState(false);
@@ -156,7 +158,7 @@ export default function PainelDoTime() {
           alignItems: "center",
         }}
       >
-        <ActivityIndicator size="large" color="#25C552" />
+        <ActivityIndicator size="large" color={brandColor} />
       </View>
     );
   }
@@ -200,7 +202,7 @@ export default function PainelDoTime() {
                   height: 104,
                   borderRadius: 52,
                   borderWidth: 2,
-                  borderColor: "#25C552",
+                  borderColor: brandColor,
                 }}
                 resizeMode="cover"
               />
@@ -214,7 +216,7 @@ export default function PainelDoTime() {
                   alignItems: "center",
                   justifyContent: "center",
                   borderWidth: 2,
-                  borderColor: "#25C552",
+                  borderColor: brandColor,
                 }}
               >
                 <FontAwesome name="soccer-ball-o" size={48} color="#EDEDED" />
@@ -226,14 +228,14 @@ export default function PainelDoTime() {
             </Text>
 
             <View className="flex-row items-center mt-3 gap-1.5">
-              <MapPin size={16} color="#25C552" />
+              <MapPin size={16} color={brandColor} />
               <Text className="text-gray-3 font-urbanist text-sm">
                 {localizacao ?? "Localização não informada"}
               </Text>
             </View>
 
             <View className="flex-row items-center mt-1.5 gap-1.5">
-              <Phone size={16} color="#25C552" />
+              <Phone size={16} color={brandColor} />
               <Text className="text-gray-3 font-urbanist text-sm">
                 {telefone ?? "Telefone não informado"}
               </Text>
@@ -350,7 +352,7 @@ export default function PainelDoTime() {
 
             {loadingJogadores ? (
               <View className="items-center py-6">
-                <ActivityIndicator size="small" color="#25C552" />
+                <ActivityIndicator size="small" color={brandColor} />
               </View>
             ) : erroJogadores ? (
               <Text className="text-color-body font-urbanist text-sm">
@@ -512,7 +514,7 @@ export default function PainelDoTime() {
                     disabled={excluindoConta}
                     style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
                   >
-                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                    <Text style={{ color: brandColor, fontSize: 15, fontWeight: "600" }}>
                       Cancelar
                     </Text>
                   </TouchableOpacity>
@@ -528,7 +530,7 @@ export default function PainelDoTime() {
                     disabled={excluindoConta}
                     style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
                   >
-                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                    <Text style={{ color: brandColor, fontSize: 15, fontWeight: "600" }}>
                       {excluindoConta ? "Excluindo..." : "Prosseguir"}
                     </Text>
                   </TouchableOpacity>

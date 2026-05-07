@@ -14,6 +14,7 @@ import SearchInput from "@/components/searchInput";
 import CardTime from "@/components/cardTime";
 import { useTeam } from "@/context/teamContext";
 import { useAuth } from "@/context/authContext";
+import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
@@ -137,6 +138,7 @@ async function carregarTimesRecentes(idUsuario: number) {
 export default function Buscar() {
   const { team, fetchTeamResumo } = useTeam();
   const { user } = useAuth();
+  const { brandColor } = useTheme();
 
   const [favoritos, setFavoritos] = useState<number[]>([]);
   const [busca, setBusca] = useState("");
@@ -324,7 +326,7 @@ export default function Buscar() {
           titulo="Buscar Times"
           botaoDireita={
             <TouchableOpacity>
-              <SlidersHorizontal size={24} color="#25C552" />
+              <SlidersHorizontal size={24} color={brandColor} />
             </TouchableOpacity>
           }
         />
@@ -338,7 +340,7 @@ export default function Buscar() {
           }}
           className=" flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
         >
-          <CalendarDays size={22} color="#25C552" />
+          <CalendarDays size={22} color={brandColor} />
           <Text className="font-urbanist text-[22px] text-color-body">
             Agenda de jogos
           </Text>
@@ -346,7 +348,7 @@ export default function Buscar() {
 
         {loadingTimes ? (
           <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#25C552" />
+            <ActivityIndicator size="large" color={brandColor} />
           </View>
         ) : (
           <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
@@ -413,7 +415,7 @@ export default function Buscar() {
         <View className="w-[92%] max-w-[430px] rounded-[32px] bg-color-background px-4 py-4">
           {loadingAgenda ? (
             <View className="items-center justify-center py-24">
-              <ActivityIndicator size="large" color="#25C552" />
+              <ActivityIndicator size="large" color={brandColor} />
             </View>
           ) : (
             <CalendarioJogos

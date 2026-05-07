@@ -1,10 +1,9 @@
-import { useAuth } from "@/context/authContext";
-import { useTeam } from "@/context/teamContext";
-import { AntDesign, Entypo, MaterialIcons } from "@expo/vector-icons";
+import { useTheme } from "@/context/themeContext";
+import { Entypo, MaterialIcons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import { Search, View } from "lucide-react-native";
+import { Search } from "lucide-react-native";
 import React from "react";
-import { ActivityIndicator } from "react-native";
+import { View as RNView } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 // Ícones das tabs
@@ -22,11 +21,13 @@ export const PerfilTabBarIcon = ({ color }: { color: string }) => (
 
 export default function TabLayout() {
   const insets = useSafeAreaInsets();
+  const { brandColor, themeVars } = useTheme();
     return (
+      <RNView style={[{ flex: 1 }, themeVars]}>
         <Tabs
           screenOptions={{
             headerShown: false,
-            tabBarActiveTintColor: "#25C552",
+            tabBarActiveTintColor: brandColor,
             tabBarInactiveTintColor: "#A0A0A0",
             tabBarStyle: {
               backgroundColor: "#333333",
@@ -122,5 +123,6 @@ export default function TabLayout() {
                 }}
             />
         </Tabs>
+      </RNView>
     )
 }
