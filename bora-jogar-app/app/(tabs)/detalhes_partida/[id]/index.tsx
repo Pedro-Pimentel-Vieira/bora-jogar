@@ -9,8 +9,10 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
+import { SportShoe } from "lucide-react-native";
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { FontAwesome } from "@expo/vector-icons";
+import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import Header from "@/components/header";
@@ -22,6 +24,20 @@ interface Jogador {
   posicao: string | null;
   foto: string | null;
   cartoes: { tipo: string; tempo: string | null }[];
+}
+
+interface JogadorGol {
+  ID_jogador: number;
+  NM_jogador: string;
+  sobrenome: string;
+  foto: string | null;
+}
+
+interface Gol {
+  ID_gol: number;
+  tipo: string;
+  goleador: JogadorGol;
+  assistente: JogadorGol | null;
 }
 
 interface EstatisticasTime {
@@ -49,6 +65,7 @@ interface DetalhesPartida {
   DT_partida: string | null;
   local: string | null;
   modalidade: string | null;
+  gols: Gol[];
   time_um: TimeDetalhes;
   time_dois: TimeDetalhes;
 }
@@ -58,7 +75,7 @@ export default function DetalhesPartida() {
   const { team } = useTeam();
   const [partida, setPartida] = useState<DetalhesPartida | null>(null);
   const [carregando, setCarregando] = useState(true);
-  const [abaSelecionada, setAbaSelecionada] = useState<"adversario" | "meuTime">("adversario");
+  const [abaSelecionada, setAbaSelecionada] = useState<"adversario" | "meuTime">("meuTime");
 
   useEffect(() => {
     if (!id) return;
@@ -83,6 +100,15 @@ export default function DetalhesPartida() {
     : null;
 
   const timeSelecionado = abaSelecionada === "adversario" ? adversario : meuTime;
+
+  const golsPorJogador: Record<number, number> = {};
+  const assistenteIds = new Set<number>();
+  if (partida?.gols) {
+    for (const gol of partida.gols) {
+      golsPorJogador[gol.goleador.ID_jogador] = (golsPorJogador[gol.goleador.ID_jogador] ?? 0) + 1;
+      if (gol.assistente) assistenteIds.add(gol.assistente.ID_jogador);
+    }
+  }
 
   function formatarData(iso: string | null): string {
     if (!iso) return "—";
@@ -128,7 +154,7 @@ export default function DetalhesPartida() {
             marginBottom: 20,
             padding: 4,
           }}>
-            {(["adversario", "meuTime"] as const).map((aba) => (
+            {(["meuTime", "adversario"] as const).map((aba) => (
               <TouchableOpacity
                 key={aba}
                 onPress={() => setAbaSelecionada(aba)}
@@ -161,13 +187,13 @@ export default function DetalhesPartida() {
           }}>
             <View style={{ alignItems: "center", flex: 1 }}>
               <Text style={{ color: "#AAAAAA", fontSize: 11, marginBottom: 4 }} numberOfLines={1}>
-                {adversario?.NM_time ?? "—"}
+                {meuTime?.NM_time ?? "—"}
               </Text>
             </View>
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-              {adversario?.foto ? (
-                <Image source={{ uri: adversario.foto }}
+              {meuTime?.foto ? (
+                <Image source={{ uri: meuTime.foto }}
                   style={{ width: 36, height: 36, borderRadius: 18 }} />
               ) : (
                 <View style={{ width: 36, height: 36, borderRadius: 18,
@@ -178,12 +204,12 @@ export default function DetalhesPartida() {
 
               <Text style={{ color: "#EDEDED", fontSize: 18, fontWeight: "bold" }}>
                 {partida.time_um.ID_time === team?.ID_time
-                  ? `${partida.gols_time_dois} x ${partida.gols_time_um}`
-                  : `${partida.gols_time_um} x ${partida.gols_time_dois}`}
+                  ? `${partida.gols_time_um} x ${partida.gols_time_dois}`
+                  : `${partida.gols_time_dois} x ${partida.gols_time_um}`}
               </Text>
 
-              {meuTime?.foto ? (
-                <Image source={{ uri: meuTime.foto }}
+              {adversario?.foto ? (
+                <Image source={{ uri: adversario.foto }}
                   style={{ width: 36, height: 36, borderRadius: 18 }} />
               ) : (
                 <View style={{ width: 36, height: 36, borderRadius: 18,
@@ -195,7 +221,7 @@ export default function DetalhesPartida() {
 
             <View style={{ alignItems: "center", flex: 1 }}>
               <Text style={{ color: "#AAAAAA", fontSize: 11, marginBottom: 4 }} numberOfLines={1}>
-                {meuTime?.NM_time ?? "—"}
+                {adversario?.NM_time ?? "—"}
               </Text>
             </View>
           </View>
@@ -249,13 +275,41 @@ export default function DetalhesPartida() {
                     <FontAwesome name="user" size={22} color="#EDEDED" />
                   </View>
                 )}
-                <View>
+                <View style={{ flex: 1 }}>
                   <Text style={{ color: "#EDEDED", fontSize: 15, fontWeight: "600" }}>
                     {jogador.NM_jogador} {jogador.sobrenome}
                   </Text>
                   <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
                     {jogador.posicao ?? "Sem posição"}
                   </Text>
+                </View>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  {(golsPorJogador[jogador.ID_jogador] ?? 0) > 0 && (
+                    <View style={{ position: "relative" }}>
+                      <FontAwesome6 name="futbol" size={20} color="#25C552" />
+                      {golsPorJogador[jogador.ID_jogador] > 1 && (
+                        <View style={{
+                          position: "absolute",
+                          top: -6,
+                          right: -6,
+                          backgroundColor: "#25C552",
+                          borderRadius: 8,
+                          minWidth: 16,
+                          height: 16,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          paddingHorizontal: 2,
+                        }}>
+                          <Text style={{ color: "#FFFFFF", fontSize: 10, fontWeight: "bold" }}>
+                            {golsPorJogador[jogador.ID_jogador]}
+                          </Text>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                  {assistenteIds.has(jogador.ID_jogador) && (
+                    <SportShoe size={20} color="#25C552" />
+                  )}
                 </View>
               </View>
             ))
