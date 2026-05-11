@@ -26,14 +26,18 @@ export default function SelectInput({
   semMargem = false,
 }: SelectInputProps) {
   const [isFocus, setIsFocus] = useState(false);
+  const [inputWidth, setInputWidth] = useState(0);
 
   return (
-    <View className="w-full">
+    <View className="">
       <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">
         {label}
       </Text>
 
       <View
+        onLayout={(event) => {
+          setInputWidth(event.nativeEvent.layout.width);
+        }}
         className={`flex-row items-center border-2 border-gray-1 rounded-lg px-4 ${
           semMargem ? "" : "mt-2"
         }`}
@@ -45,20 +49,19 @@ export default function SelectInput({
             backgroundColor: "transparent",
           }}
           containerStyle={{
-            width: "84%",
+            width: inputWidth || "100%",
             backgroundColor: "#333333",
             borderRadius: 8,
             borderWidth: 2,
             borderColor: "#4F4F4F",
             overflow: "hidden",
             left: 30,
-            right: 0,
-        }}
-        itemContainerStyle={{
+          }}
+          itemContainerStyle={{
             backgroundColor: "#333333",
             borderBottomWidth: 2,
             borderBottomColor: "#4F4F4F",
-        }}
+          }}
           placeholderStyle={{
             color: "#EDEDED",
             fontSize: 16,

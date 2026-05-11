@@ -337,7 +337,7 @@ export default function PopUpTermos({ isVisible, toggleModal, onPress }: PopUpTe
             <Botao 
                 texto={'Li e concordo com os termos abordados'} 
                 variant='primary'
-                onPress={() => onPress}
+                onPress={onPress}
                 estaSubmetendo={false} // está sempre habilitado       
             />
 

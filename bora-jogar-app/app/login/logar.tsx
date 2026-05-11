@@ -96,7 +96,7 @@ export default function Login() {
                 <View className='w-screen h-screen justify-start flex flex-col' style={{ paddingHorizontal: 30}}>
                     <Voltar/>
 
-                    <Text className='color-brand-primary font-urbanist font-bold text-5xl text-center' style={{ marginTop: 34 }}>Futeba</Text>
+                    <Text className='color-brand-primary font-urbanist font-bold text-5xl text-center mt-10'>Futeba</Text>
 
                     <Formik
                         initialValues={{ email: '', senha: '' }}
@@ -105,7 +105,7 @@ export default function Login() {
                         }}
                         validationSchema={validationSchema}
                     >
-                        {({ handleChange, handleBlur, handleSubmit, values, errors }) => (
+                        {({ handleChange, handleBlur, handleSubmit, values, errors, touched, submitCount }) => (
                             <View className="w-full" style={{ marginTop: 131 }}>
 
                                 <Input
@@ -120,7 +120,7 @@ export default function Login() {
                                     onSubmitEditing={() => senhaRef.current?.focus()} // vai para o próximo input
                                 />
 
-                                {errors && (
+                                {(touched.email || submitCount > 0) && errors.email && (
                                     <Text className="text-red-500" style={{marginBottom: 10}}>{errors.email}</Text>
                                 )}
 
@@ -138,7 +138,7 @@ export default function Login() {
                                     ref={senhaRef} // aplica a ref aqui
                                 /> 
 
-                                {errors.senha && (
+                                {(touched.senha || submitCount > 0) && errors.senha && (
                                     <Text className="text-red-500 flex flex-wrap">{errors.senha}</Text>
                                 )}
 
@@ -162,13 +162,13 @@ export default function Login() {
                         )}
                     </Formik>
 
-                    <View style={{ marginTop: 252 }} className="flex flex-col justify-center items-center">
+                    <View className="flex flex-col justify-center items-center mt-auto mb-12">
                         <Text className="text-color-body font-urbanist font-normal text-xs">
                             Ao fazer login, você está aceitando nossos
                         </Text>
 
                         <TouchableOpacity 
-                            onPress={() => toggleModal()} // ainda não temos o popUp
+                            onPress={() => toggleModal()} 
                         >
                             <Text className="text-color-body font-urbanist font-bold text-xs">
                                 Termos e Condições

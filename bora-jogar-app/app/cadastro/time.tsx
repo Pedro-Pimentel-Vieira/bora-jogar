@@ -650,7 +650,7 @@ export default function CadastroTime() {
                   onPress={() => handleSubmit()}
                 />
 
-                <View className="mt-10 flex flex-row justify-center items-center w-full gap-2 mb-10">
+                <View className="mt-10 flex flex-row justify-center items-center w-full gap-2 mb-10 ml-4">
                   <TouchableOpacity onPress={() => setTermosAceitos(!termosAceitos)}>
                     {termosAceitos ? (
                       <Feather name="check-square" size={24} color="white" />
@@ -659,7 +659,7 @@ export default function CadastroTime() {
                     )}
                   </TouchableOpacity>
 
-                  <View className="flex flex-row flex-wrap w-2/3">
+                  <View className="flex flex-row flex-wrap ">
                     <Text className="font-urbanist text-white text-base font-medium">
                       Li e aceito os{" "}
                     </Text>
