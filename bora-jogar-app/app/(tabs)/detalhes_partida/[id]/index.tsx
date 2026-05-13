@@ -324,8 +324,8 @@ export default function DetalhesPartida() {
           </Text>
 
           {[
-            { icone: "soccer", rotulo: "Gols marcados", valor: timeSelecionado?.estatisticas.gols ?? 0 },
-            { icone: "shield-off-outline", rotulo: "Gols sofridos", valor: timeSelecionado?.estatisticas.gols_sofridos ?? 0 },
+            { icone: "soccer", rotulo: "Gols marcados", valor: timeSelecionado?.ID_time === partida.time_um.ID_time ? partida.gols_time_um : partida.gols_time_dois },
+            { icone: "shield-off-outline", rotulo: "Gols sofridos", valor: timeSelecionado?.ID_time === partida.time_um.ID_time ? partida.gols_time_dois : partida.gols_time_um },
             { icone: "account-arrow-right-outline", rotulo: "Assistências", valor: timeSelecionado?.estatisticas.assistencias ?? 0 },
             { icone: "shield-check-outline", rotulo: "Defesas", valor: timeSelecionado?.estatisticas.defesas ?? 0 },
           ].map((item) => (
