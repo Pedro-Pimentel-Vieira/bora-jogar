@@ -16,6 +16,7 @@ import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import Header from "@/components/header";
+import PopupJogador from "@/components/popupJogador";
 
 interface Jogador {
   ID_jogador: number;
@@ -76,6 +77,7 @@ export default function DetalhesPartida() {
   const [partida, setPartida] = useState<DetalhesPartida | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [abaSelecionada, setAbaSelecionada] = useState<"adversario" | "meuTime">("meuTime");
+  const [jogadorPopup, setJogadorPopup] = useState<Jogador | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -258,7 +260,7 @@ export default function DetalhesPartida() {
             </Text>
           ) : (
             timeSelecionado?.jogadores.map((jogador) => (
-              <View key={jogador.ID_jogador} style={{
+              <TouchableOpacity key={jogador.ID_jogador} onPress={() => setJogadorPopup(jogador)} style={{
                 flexDirection: "row",
                 alignItems: "center",
                 paddingVertical: 12,
@@ -311,7 +313,7 @@ export default function DetalhesPartida() {
                     <SportShoe size={20} color="#25C552" />
                   )}
                 </View>
-              </View>
+              </TouchableOpacity>
             ))
           )}
 
@@ -349,6 +351,14 @@ export default function DetalhesPartida() {
 
         </ScrollView>
       )}
+
+      <PopupJogador
+        isVisible={jogadorPopup !== null}
+        onClose={() => setJogadorPopup(null)}
+        jogador={jogadorPopup}
+        gols={jogadorPopup ? (golsPorJogador[jogadorPopup.ID_jogador] ?? 0) : 0}
+        assistencias={jogadorPopup && assistenteIds.has(jogadorPopup.ID_jogador) ? 1 : 0}
+      />
     </SafeAreaView>
   );
 }
