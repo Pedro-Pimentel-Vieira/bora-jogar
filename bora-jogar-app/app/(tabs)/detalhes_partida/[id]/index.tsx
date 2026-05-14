@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
-import { SportShoe } from "lucide-react-native";
+import { SportShoe, RectangleVertical } from "lucide-react-native";
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { FontAwesome } from "@expo/vector-icons";
 import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
@@ -312,6 +312,12 @@ export default function DetalhesPartida() {
                   )}
                   {assistenteIds.has(jogador.ID_jogador) && (
                     <SportShoe size={20} color="#25C552" />
+                  )}
+                  {jogador.cartoes.some((c) => c.tipo === "AMARELO") && (
+                    <RectangleVertical size={20} color="#FFD700" fill="#FFD700" />
+                  )}
+                  {jogador.cartoes.some((c) => c.tipo === "VERMELHO") && (
+                    <RectangleVertical size={20} color="#FF3B30" fill="#FF3B30" />
                   )}
                 </View>
               </TouchableOpacity>
