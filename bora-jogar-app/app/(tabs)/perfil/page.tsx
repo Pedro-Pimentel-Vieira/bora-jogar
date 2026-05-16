@@ -243,7 +243,11 @@ export default function PainelDoTime() {
           </View>
 
           {/* 3. Card de Saldo Atual */}
-          <View
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => router.push("/(tabs)/Financas/page")}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir finanças do time"
             className="rounded-2xl mb-8 overflow-hidden"
             style={{
               borderWidth: 1,
@@ -332,7 +336,7 @@ export default function PainelDoTime() {
                 </View>
               </View>
             )}
-          </View>
+          </TouchableOpacity>
 
           {/* 4. Seção Estatísticas */}
           <View className="mb-8">

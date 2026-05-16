@@ -40,7 +40,7 @@ const Input = forwardRef<TextInput, InputProps>(
         >
         <TextInput
             ref={ref}
-            className="flex-1 px-4 py-3 text-color-body"
+            className="flex-1 border-0 px-4 py-3 text-color-body outline-none"
             secureTextEntry={secure && !isPasswordVisible}
             placeholderTextColor="#EDEDED"
             cursorColor="#25C552"
