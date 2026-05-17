@@ -1,7 +1,5 @@
-import { Platform, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { router } from "expo-router";
-import { Path, Svg } from "react-native-svg";
-import { use, useEffect, useState } from "react";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useState } from "react";
 import api from "@/services/axios";
 import { useAuth } from "@/context/authContext";
 import Header from "@/components/header";
@@ -13,7 +11,15 @@ interface Notificacao {
     leitura: boolean;
     data_hora: string;
     role: string;
+    status?: string | null;
     ID_usuario: number;
+    convite?: {
+        aceito?: boolean | null;
+        time_enviou?: {
+            NM_time?: string;
+            Nm_time?: string;
+        };
+    };
 }
 
 interface NotificacoesResponse {
@@ -31,17 +37,33 @@ function BlocoNotificacao({ notificacao }: { notificacao: Notificacao }) {
         minute: '2-digit',
     });
 
+    const ehConvite = notificacao.role?.toLowerCase() === "convite";
+    const nomeTimeConvite = notificacao.convite?.time_enviou?.NM_time ?? notificacao.convite?.time_enviou?.Nm_time ?? "Time não informado";
+
+    const status = ehConvite
+        ? notificacao.convite?.aceito === null || typeof notificacao.convite?.aceito === "undefined"
+            ? "Aguardando Confirmação"
+            : notificacao.convite.aceito
+                ? "Aceito"
+                : "Recusado"
+        : notificacao.status ?? "Sem status";
+
     return (
-        <View className='bg-[#25C552] rounded-xl p-4 mb-3'>
-            <Text className='text-white font-urbanist font-semibold text-base mb-1'>
-                {notificacao.mensagem}
+        <View className='bg-[#1FA645] rounded-xl p-4 mb-3'>
+            <Text className='text-white font-urbanist font-medium text-base mb-1'>
+                {ehConvite ? "Convite de Partida" : notificacao.mensagem}
             </Text>
+            {ehConvite && (
+                <Text className='text-white font-urbanist font-medium text-base mb-1'>
+                    {nomeTimeConvite}
+                </Text>
+            )}
             <Text className='text-white/70 font-urbanist text-xs mb-3'>
                 Recebido em {dataFormatada} às {horaFormatada}
             </Text>
             <View className='bg-white/20 self-start rounded-lg px-3 py-1'>
                 <Text className='text-white font-urbanist font-medium text-xs'>
-                    {notificacao.role}
+                    {status}
                 </Text>
             </View>
         </View>
@@ -54,10 +76,18 @@ export default function TelaNotificacoes() {
     const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
 
     async function carregarNotificacoes() {
+        if (!user.ID_usuario) return;
+
         setLoading(true);
         try {
-            const response = await api.get<NotificacoesResponse>(`notificacao/usuario/${user.ID_usuario}`);
-            setNotificacoes(response.data.notificacao_usuario || []);
+            const response = await api.get<NotificacoesResponse | Notificacao[]>(`/notificacao/usuario/${user.ID_usuario}`);
+            const data = response.data;
+
+            if (Array.isArray(data)) {
+                setNotificacoes(data);
+            } else {
+                setNotificacoes(data?.notificacao_usuario ?? []);
+            }
         } catch (error) {
             console.error("Erro ao carregar notificações:", error);
             setNotificacoes([]);

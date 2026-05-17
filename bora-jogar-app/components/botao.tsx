@@ -1,5 +1,6 @@
-import { TouchableOpacity, Text } from "react-native";
+import { TouchableOpacity, Text, ActivityIndicator, View } from "react-native";
 import React from "react";
+import { useTheme } from "@/context/themeContext";
 
 // Componente de botão reutilizável
 // O botão pode ser usado em qualquer lugar do aplicativo
@@ -14,6 +15,8 @@ interface BotaoProps {
 // O botão primário tem fundo verde e texto preto
 // O botão secundário tem fundo transparente e texto branco
 export default function Botao({ texto, variant = 'primary', onPress, estaSubmetendo }: Readonly<BotaoProps>) {
+    const { brandColor } = useTheme();
+
     const getButtonStyle = () => {
         switch (variant) {
             case 'primary':
@@ -40,13 +43,22 @@ export default function Botao({ texto, variant = 'primary', onPress, estaSubmete
         }
     };
 
+    const spinnerColor = variant === 'primary' ? '#1A1A1A' : brandColor;
+
     return (
-        <TouchableOpacity 
-            onPress={onPress} 
+        <TouchableOpacity
+            onPress={onPress}
             disabled={estaSubmetendo}
             className={`w-full h-12 rounded-lg justify-center items-center ${getButtonStyle()}`}
         >
-            <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+            {estaSubmetendo ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                    <ActivityIndicator size="small" color={spinnerColor} />
+                    <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+                </View>
+            ) : (
+                <Text className={`text-base font-medium font-urbanist text-center ${getTextStyle()}`}>{texto}</Text>
+            )}
         </TouchableOpacity>
     );
 }

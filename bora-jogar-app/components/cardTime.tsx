@@ -2,6 +2,7 @@ import React from "react";
 import { Image, Platform, Text, TouchableOpacity, View } from "react-native";
 import { router } from "expo-router";
 import { User, Heart, MapPin } from "lucide-react-native";
+import { useTheme } from "@/context/themeContext";
 
 interface CardProps {
     fotoTime?: string;
@@ -24,6 +25,8 @@ export default function CardTime({
     onPressFavorito,
     onPress, 
 }: CardProps) {
+    const { brandColor } = useTheme();
+
     return(
         <TouchableOpacity onPress={onPress} activeOpacity={0.9}>
         <View className="flex flex-row items-center w-full gap-4 p-2">
@@ -46,13 +49,16 @@ export default function CardTime({
                         {nomeTime}
                     </Text>
                     <View className="flex flex-row gap-1 -ml-0.5 items-center mb-1">
-                        <MapPin color="#25C552" size={18} />
+                        <MapPin color={brandColor} size={18} />
                         <Text className="text-color-body font-urbanist">
                             {localizacao}
                         </Text>
                     </View>
                     <View className="flex flex-row gap-1 -ml-0.5 items-center">
-                        <View className="bg-[#196830] rounded-full py-1 px-2">
+                        <View
+                            className="rounded-full py-1 px-2"
+                            style={{ backgroundColor: brandColor }}
+                        >
                             <Text className="text-color-body font-urbanist text-sm">
                                 {categoria}
                             </Text>
@@ -64,7 +70,8 @@ export default function CardTime({
                 </View>
                 <TouchableOpacity
                     onPress={onPressFavorito}
-                    className="rounded-full bg-brand-primary py-3 px-3"
+                    className="rounded-full py-3 px-3"
+                    style={{ backgroundColor: brandColor }}
                     activeOpacity={0.9}
                     >
                     <Heart

@@ -4,11 +4,13 @@ import { jwtDecode } from "jwt-decode";
 import { Stack } from "expo-router";
 import '../global.css';
 import React, { useEffect, useState } from "react";
-import { StatusBar, Platform } from "react-native";
+import { StatusBar, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { vars } from "nativewind";
 import AuthContextProvider, { useAuth } from "@/context/authContext";
 import api from "@/services/axios";
 import { TeamProvider } from "@/context/teamContext";
+import { ThemeProvider } from "@/context/themeContext";
 
 // Configura como as notificações serão exibidas no app
 Notifications.setNotificationHandler({
@@ -37,7 +39,11 @@ function NotificationRegistrar() {
       let userId: string | null = null;
       try {
         const decoded: any = jwtDecode(token);
-        userId = decoded?.id ? String(decoded.id) : null;
+        userId = decoded?.ID_usuario
+          ? String(decoded.ID_usuario)
+          : decoded?.id
+            ? String(decoded.id)
+            : null;
       } catch (e) {
         console.error("Erro ao decodificar token:", e);
         return;
@@ -117,24 +123,39 @@ function NotificationRegistrar() {
   return null;
 }
 
+function AppWithTheme() {
+  return (
+    <View
+      style={[
+        { flex: 1 },
+        vars({ "--color-brand-primary": "#25C552" }),
+      ]}
+    >
+      <TeamProvider>
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: { backgroundColor: "#333333" },
+            navigationBarColor: "#333333",
+          }}
+        >
+        </Stack>
+        <StatusBar
+          backgroundColor={"#333333"}
+          barStyle="light-content"
+        />
+      </TeamProvider>
+    </View>
+  );
+}
+
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <AuthContextProvider>
-        <TeamProvider>
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: "#333333" },
-              navigationBarColor: "#333333",
-            }}
-          >
-          </Stack>
-          <StatusBar
-            backgroundColor={"#333333"}
-            barStyle="light-content"
-          />
-        </TeamProvider>
+        <ThemeProvider>
+          <AppWithTheme />
+        </ThemeProvider>
         <NotificationRegistrar />
       </AuthContextProvider>
     </GestureHandlerRootView>

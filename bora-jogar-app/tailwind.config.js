@@ -5,7 +5,7 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        'brand-primary': '#25C552',
+        "brand-primary": "var(--color-brand-primary)",
         'brand-secundary': '#009E2E',
         'brand-tertiary': '#007801',
         'brand-fourt': '#00652C',

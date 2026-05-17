@@ -6,6 +6,7 @@ import React, {
   useState,
   ReactNode,
 } from "react";
+import axios from "axios";
 import api from "@/services/axios";
 
 interface Anexo {
@@ -64,6 +65,8 @@ interface ConviteBruto {
   ID_time_recebeu: number;
   time_enviou: TimeInfo;
   time_recebeu: TimeInfo;
+  categoriaTimeEnviou?: string | null;
+  totalJogadoresTimeEnviou?: number | null;
 }
 
 interface PartidaResumo {
@@ -86,6 +89,16 @@ interface EstatisticasResumo {
 }
 
 
+interface ModalidadeInfo {
+  ID_modalidade: number;
+  modalidade?: string;
+}
+
+interface TimeToModalidadeRaw {
+  ID_modalidade: number;
+  Modalidade?: ModalidadeInfo;
+}
+
 interface TeamResponse {
   ID_time: number;
   NM_time: string;
@@ -96,11 +109,20 @@ interface TeamResponse {
     longitude: number;
   } | null;
   totalJogadores?: number;
+  cidade?: string | null;
+  estado?: string | null;
+  telefone?: string | null;
+  NM_patrono?: string | null;
+  cor_uniforme_um?: string | null;
+  cor_uniforme_dois?: string | null;
+  ID_categoria?: number | null;
+  ID_modalidades?: number[] | null;
+  Categoria?: CategoriaInfo | null;
+  TimeToModalidade?: TimeToModalidadeRaw[] | null;
+  modalidades?: ModalidadeInfo[] | null;
   proximaPartida?: ProximaPartidaBruta | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
-  convitesRecebidos?: ConviteBruto[];
-  convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
   favoritos?: TimeInfo[];
@@ -121,14 +143,20 @@ interface TeamData {
     longitude: number;
   } | null;
   totalJogadores?: number;
+  cidade?: string | null;
+  estado?: string | null;
+  telefone?: string | null;
+  NM_patrono?: string | null;
+  cor_uniforme_um?: string | null;
+  cor_uniforme_dois?: string | null;
+  ID_categoria?: number | null;
+  ID_modalidades?: number[];
   proximaPartida?: ProximaPartidaFormatada | null;
   ultimasPartidasCasa?: PartidaResumo[];
   ultimasPartidasFora?: PartidaResumo[];
-  convitesRecebidos?: ConviteBruto[];
-  convitesEnviados?: ConviteBruto[];
   convitesPendentes?: ConviteBruto[];
   estatisticas?: EstatisticasResumo;
-  favoritos?: TimeInfo[]; 
+  favoritos?: TimeInfo[];
 }
 
 interface TeamContextData {
@@ -187,6 +215,22 @@ export function TeamProvider({
         };
       }
 
+      const idCategoria =
+        data.ID_categoria ?? data.Categoria?.ID_categoria ?? null;
+
+      let idModalidades: number[] = [];
+      if (Array.isArray(data.ID_modalidades)) {
+        idModalidades = data.ID_modalidades;
+      } else if (Array.isArray(data.TimeToModalidade)) {
+        idModalidades = data.TimeToModalidade
+          .map((rel) => rel?.ID_modalidade ?? rel?.Modalidade?.ID_modalidade)
+          .filter((id): id is number => typeof id === "number");
+      } else if (Array.isArray(data.modalidades)) {
+        idModalidades = data.modalidades
+          .map((m) => m?.ID_modalidade)
+          .filter((id): id is number => typeof id === "number");
+      }
+
       setTeam({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
@@ -194,11 +238,17 @@ export function TeamProvider({
         raio: data.raio ?? 10,
         coordenadas: data.coordenadas ?? null,
         totalJogadores: data.totalJogadores ?? 0,
+        cidade: data.cidade ?? null,
+        estado: data.estado ?? null,
+        telefone: data.telefone ?? null,
+        NM_patrono: data.NM_patrono ?? null,
+        cor_uniforme_um: data.cor_uniforme_um ?? null,
+        cor_uniforme_dois: data.cor_uniforme_dois ?? null,
+        ID_categoria: idCategoria,
+        ID_modalidades: idModalidades,
         proximaPartida: partidaFormatada,
         ultimasPartidasCasa: data.ultimasPartidasCasa ?? [],
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
-        convitesRecebidos: data.convitesRecebidos ?? [],
-        convitesEnviados: data.convitesEnviados ?? [],
         convitesPendentes: data.convitesPendentes ?? [],
         favoritos: data.favoritos ?? [],
         estatisticas: data.estatisticas ?? {
@@ -209,7 +259,15 @@ export function TeamProvider({
         },
       });
     } catch (error) {
-      console.log("Erro ao buscar resumo do time:", error);
+      if (axios.isAxiosError(error)) {
+        console.log("Erro ao buscar resumo do time:", {
+          status: error.response?.status,
+          data: error.response?.data,
+          message: error.message,
+        });
+      } else {
+        console.log("Erro ao buscar resumo do time:", error);
+      }
       setTeam(null);
     } finally {
       setLoading(false);

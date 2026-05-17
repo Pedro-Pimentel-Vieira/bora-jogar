@@ -21,6 +21,8 @@ interface CalendarioJogosProps {
   onSelecionarData?: (dia: string) => void;
   textoBotao?: string;
   onPressConfirmar?: (dia: string | null) => void;
+  textoBotaoCancelar?: string;
+  onPressCancelar?: () => void;
 }
 
 const DIAS_SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
@@ -75,6 +77,8 @@ export default function CalendarioJogos({
   onSelecionarData,
   textoBotao = "OK",
   onPressConfirmar,
+  textoBotaoCancelar,
+  onPressCancelar,
 }: Readonly<CalendarioJogosProps>) {
   const hoje = useMemo(
     () =>
@@ -264,9 +268,23 @@ export default function CalendarioJogos({
         })}
       </View>
 
-      <View className="mt-5 flex-row justify-end">
+      <View className="mt-5 flex-row items-center justify-between">
+        {textoBotaoCancelar ? (
+          <Pressable onPress={onPressCancelar}>
+            <Text
+              className="font-urbanist text-[18px] font-medium"
+              style={{ color: "#25C552" }}
+            >
+              {textoBotaoCancelar}
+            </Text>
+          </Pressable>
+        ) : null}
+
         <Pressable onPress={() => onPressConfirmar?.(dataSelecionadaAtual)}>
-          <Text className="font-urbanist text-[18px] font-medium text-brand-primary">
+          <Text
+            className="font-urbanist text-[18px] font-medium"
+            style={{ color: "#25C552" }}
+          >
             {textoBotao}
           </Text>
         </Pressable>

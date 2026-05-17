@@ -1,5 +1,5 @@
-import React, { useEffect, useLayoutEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Touchable, Image, ActivityIndicator } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Image, ActivityIndicator } from "react-native";
 import Feather from '@expo/vector-icons/Feather';
 import ProximoJogo from "@/components/home/proximoJogo";
 import { FontAwesome } from "@expo/vector-icons";
@@ -7,9 +7,10 @@ import BlocoConvites from "@/components/home/blocoConvites";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
+import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "expo-router";
@@ -33,8 +34,9 @@ interface TimeItem {
 // Será, posteriormente, adicionado um if logado para mandar a pessoa pra home
 export default function TelaInicial() {
     const navigation = useNavigation();
-    const { user, token } = useAuth();
+    const { user, token, loading: authLoading } = useAuth();
     const { team, loading, fetchTeamResumo } = useTeam();
+    const { setBrandColor, brandColor } = useTheme();
     const [timesAdversarios, setTimesAdversarios] = useState<TimeItem[]>([]);
     const [loadingTimes, setLoadingTimes] = useState(false);
     const [indexTimeAtual, setIndexTimeAtual] = useState(0);
@@ -73,11 +75,15 @@ export default function TelaInicial() {
         }
         }, [team?.ID_time, team?.coordenadas, team?.raio]);
 
-    useEffect(() => {
-        if (user?.ID_usuario) {
-        fetchTeamResumo(user.ID_usuario);
-        }
-    }, [user?.ID_usuario, fetchTeamResumo]);
+    useFocusEffect(
+        useCallback(() => {
+            if (authLoading || !token || !user?.ID_usuario) {
+                return;
+            }
+
+            fetchTeamResumo(user.ID_usuario);
+        }, [authLoading, token, user?.ID_usuario, fetchTeamResumo])
+    );
 
     function proximoTime() {
         if (!timesAdversarios.length) return;
@@ -88,7 +94,7 @@ export default function TelaInicial() {
         });
         }
 
-        if (loading) {
+        if (authLoading || (loading && !team)) {
             return (
                 <View
                 style={{
@@ -98,7 +104,7 @@ export default function TelaInicial() {
                     alignItems: "center",
                 }}
                 >
-                <ActivityIndicator size="large" color="#25C552" />
+                <ActivityIndicator size="large" color={brandColor} />
                 </View>
             );
             }
@@ -130,7 +136,10 @@ export default function TelaInicial() {
                 <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}>
                     {/* Topo com logo, nome do time e notificações */}
                     <View className='flex flex-row justify-between items-center'>
-                        <View className='flex flex-row gap-4 items-center'>
+                        <TouchableOpacity 
+                            className='flex flex-row gap-4 items-center'
+                            onPress={() => router.push('/(tabs)/perfil/page')}
+                        >
                             {team?.anexo?.public_url ? (
                                 <Image
                                 source={{ uri: team.anexo.public_url }}
@@ -144,7 +153,7 @@ export default function TelaInicial() {
                             <View>
                                 <Text className='text-color-body font-urbanist font-normal text-lg'>{team?.NM_time ?? "Sem time"}</Text>
                             </View>
-                        </View>
+                        </TouchableOpacity>
                         <TouchableOpacity onPress={() => { router.push('/(tabs)/notificacoes/page') }}> 
                             {/* Ícone de notificação */}
                             <Feather name='bell' size={24} color={'white'}/>

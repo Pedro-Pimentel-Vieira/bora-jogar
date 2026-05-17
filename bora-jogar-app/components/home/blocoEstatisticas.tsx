@@ -1,5 +1,6 @@
 import React from "react";
 import { View } from "react-native";
+import { useRouter } from "expo-router";
 import HeaderBloco from "./headerBloco";
 import QuadradoEstatistico from "./quadradoEstatistico";
 import ImagemEstatistica from "./imagemEstatistica";
@@ -17,11 +18,13 @@ export default function BlocoEstatisticas({
   totalVitorias,
   jogosSemSofrerGol
 }: BlocoEstatisticasProps) {
+  const router = useRouter();
+
   return (
     <View className="w-full min-h-[300px] bg-color-background rounded-xl shadow-current shadow-2xl px-4 pt-4">
       <HeaderBloco
         tipoBloco="Estatísticas"
-        onPress={() => {}}
+        onPress={() => router.push('/estatisticas/page')}
       />
 
       <View className="flex-row justify-between items-center mt-6 mb-8 gap-3">
