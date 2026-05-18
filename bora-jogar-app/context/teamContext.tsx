@@ -2,12 +2,15 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from "react";
 import axios from "axios";
 import api from "@/services/axios";
+import { useAuth } from "@/context/authContext";
 
 interface Anexo {
   id: number;
@@ -174,18 +177,37 @@ export function TeamProvider({
 }: {
   readonly children: ReactNode;
 }) {
+  const { token, user, loading: authLoading } = useAuth();
   const [team, setTeam] = useState<TeamData | null>(null);
   const [loading, setLoading] = useState(false);
+  const teamRef = useRef<TeamData | null>(null);
+
+  useEffect(() => {
+    teamRef.current = team;
+  }, [team]);
+
+  useEffect(() => {
+    if (!token) {
+      setTeam(null);
+      setLoading(false);
+    }
+  }, [token]);
 
   const fetchTeamResumo = useCallback(async (idUsuario: number) => {
+    const hasCachedTeam = !!teamRef.current;
+
     try {
-      setLoading(true);
+      if (!hasCachedTeam) {
+        setLoading(true);
+      }
 
       const response = await api.get(`/time/usuario/${idUsuario}/resumo`);
       const data = response.data as TeamResponse;
 
       if (!data) {
-        setTeam(null);
+        if (!hasCachedTeam) {
+          setTeam(null);
+        }
         return;
       }
 
@@ -268,11 +290,23 @@ export function TeamProvider({
       } else {
         console.log("Erro ao buscar resumo do time:", error);
       }
-      setTeam(null);
+      if (!hasCachedTeam) {
+        setTeam(null);
+      }
     } finally {
-      setLoading(false);
+      if (!hasCachedTeam) {
+        setLoading(false);
+      }
     }
   }, []);
+
+  useEffect(() => {
+    if (authLoading || !token || !user?.ID_usuario) {
+      return;
+    }
+
+    void fetchTeamResumo(Number(user.ID_usuario));
+  }, [authLoading, token, user?.ID_usuario, fetchTeamResumo]);
 
   // Na função de logout, chamar essa função: clearTeamData();
   const updateTeamRaio = useCallback((raio: number) => {

@@ -14,7 +14,6 @@ import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "expo-router";
-import HomeBottomBar from "@/components/home/homeBottomBar";
 
 interface Anexo {
   id: number;
@@ -228,9 +227,8 @@ export default function TelaInicial() {
                         </View>
                     </View>
                 </View>
-            </ScrollView>
+        </ScrollView>
         </KeyboardAvoidingView>
-        <HomeBottomBar />
         </View>
     </SafeAreaView>
     )

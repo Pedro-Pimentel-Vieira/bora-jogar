@@ -45,7 +45,6 @@ export default function TabLayout() {
             title: "Home",
             tabBarIcon: HomeTabBarIcon,
             tabBarLabel: () => null,
-            tabBarStyle: { display: "none" },
           }}
         />
         <Tabs.Screen

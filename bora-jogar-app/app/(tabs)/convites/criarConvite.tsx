@@ -1,9 +1,9 @@
 import ItemDetalhePartida from "@/components/convites/itemDetalhePartida";
 import Header from "@/components/header";
-import SelectInput from "@/components/selectInput";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import { Entypo } from "@expo/vector-icons";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Calendar, ChevronDown, Clock, MapPin, User } from "lucide-react-native";
@@ -22,6 +22,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import CalendarioJogos from "@/components/calendarioJogos";
+import { Dropdown } from "react-native-element-dropdown";
 
 const OPCOES_MODALIDADES = [
   { label: "Futebol de campo", value: "1" },
@@ -53,6 +54,7 @@ export default function TelaCriarConvite() {
 
   const [modalEditarVisivel, setModalEditarVisivel] = useState(false);
   const [calendarioAberto, setCalendarioAberto] = useState(false);
+  const [dropdownModalidadeAberto, setDropdownModalidadeAberto] = useState(false);
   const [dataEdicao, setDataEdicao] = useState<string | null>(null);
   const [horaEdicao, setHoraEdicao] = useState("");
   const [minutoEdicao, setMinutoEdicao] = useState("");
@@ -277,7 +279,11 @@ export default function TelaCriarConvite() {
           >
             <ScrollView
               style={{ width: "100%", maxHeight: "95%" }}
-              contentContainerStyle={{ alignItems: "center" }}
+              contentContainerStyle={{
+                flexGrow: 1,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
               showsVerticalScrollIndicator={false}
             >
               <View
@@ -289,6 +295,7 @@ export default function TelaCriarConvite() {
                   padding: 20,
                   width: "100%",
                   maxWidth: 420,
+                  maxHeight: "92%",
                 }}
               >
                 <Text
@@ -470,12 +477,15 @@ export default function TelaCriarConvite() {
                       onChangeText={setLocalEdicao}
                       placeholder="Digite o local"
                       placeholderTextColor="#AAAAAA"
+                      underlineColorAndroid="transparent"
                       style={{
                         flex: 1,
                         marginLeft: 10,
                         color: "#EDEDED",
                         fontSize: 16,
                         height: "100%",
+                        borderWidth: 0,
+                        outlineStyle: "none",
                       }}
                     />
                   </View>
@@ -488,21 +498,73 @@ export default function TelaCriarConvite() {
                   >
                     Modalidade
                   </Text>
-                  <Text
-                    style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
-                    className="font-urbanist"
-                  >
-                    Escolha a modalidade da partida.
-                  </Text>
-                  <SelectInput
-                    label=""
-                    data={OPCOES_MODALIDADES}
-                    value={modalidadeSelecionada}
-                    onChange={setModalidadeSelecionada}
-                    placeholder="Selecione a modalidade"
-                    semMargem
-                  />
-                </View>
+                    <Text
+                      style={{ color: "#AAAAAA", fontSize: 12, marginBottom: 8 }}
+                      className="font-urbanist"
+                    >
+                      Escolha a modalidade da partida.
+                    </Text>
+                    <View
+                      style={{
+                        borderWidth: 2,
+                        borderColor: "#4F4F4F",
+                        borderRadius: 8,
+                        paddingHorizontal: 12,
+                        overflow: "hidden",
+                      }}
+                    >
+                      <Dropdown
+                        style={{
+                          height: 46,
+                          backgroundColor: "transparent",
+                        }}
+                        containerStyle={{
+                          backgroundColor: "#333333",
+                          borderRadius: 8,
+                          borderWidth: 2,
+                          borderColor: "#4F4F4F",
+                          overflow: "hidden",
+                        }}
+                        itemContainerStyle={{
+                          backgroundColor: "#333333",
+                          borderBottomWidth: 2,
+                          borderBottomColor: "#4F4F4F",
+                        }}
+                        placeholderStyle={{
+                          color: "#EDEDED",
+                          fontSize: 16,
+                        }}
+                        selectedTextStyle={{
+                          color: "#EDEDED",
+                          fontSize: 16,
+                        }}
+                        itemTextStyle={{
+                          color: "#EDEDED",
+                          fontSize: 16,
+                        }}
+                        activeColor="#3F3F3F"
+                        data={OPCOES_MODALIDADES}
+                        maxHeight={240}
+                        labelField="label"
+                        valueField="value"
+                        placeholder="Selecione a modalidade"
+                        value={modalidadeSelecionada}
+                        onFocus={() => setDropdownModalidadeAberto(true)}
+                        onBlur={() => setDropdownModalidadeAberto(false)}
+                        onChange={(item) => {
+                          setModalidadeSelecionada(item.value);
+                          setDropdownModalidadeAberto(false);
+                        }}
+                        renderRightIcon={() => (
+                          <Entypo
+                            name={dropdownModalidadeAberto ? "chevron-up" : "chevron-down"}
+                            size={20}
+                            color="#EDEDED"
+                          />
+                        )}
+                      />
+                    </View>
+                  </View>
 
                 <View
                   style={{

@@ -22,17 +22,33 @@ import api from "@/services/axios";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 
+function formatarTelefone(valor: string) {
+  const numeros = valor.replace(/\D/g, "").slice(0, 11);
+
+  if (numeros.length === 0) return "";
+  if (numeros.length <= 2) return `(${numeros}`;
+  if (numeros.length <= 7) return `(${numeros.slice(0, 2)}) ${numeros.slice(2)}`;
+
+  return `(${numeros.slice(0, 2)}) ${numeros.slice(2, 7)}-${numeros.slice(7)}`;
+}
+
 const validationSchema = Yup.object().shape({
   time: Yup.string().required("O nome do time é obrigatório"),
   patrono: Yup.string().required("O nome do patrono é obrigatório"),
   cor1: Yup.string().required("A cor da camisa 1 é obrigatória"),
   cor2: Yup.string().required("A cor da camisa 2 é obrigatória"),
   cep: Yup.string().required("O CEP é obrigatório"),
-  numero: Yup.string().required("O número do endereço é obrigatório"),
+  numero: Yup.string(),
   complemento: Yup.string(),
   email: Yup.string()
     .required("O e-mail é obrigatório")
     .email("Insira um e-mail válido"),
+  telefone: Yup.string()
+    .required("O telefone é obrigatório")
+    .test("telefone-valido", "Insira um telefone válido", (value) => {
+      const numeros = (value || "").replace(/\D/g, "");
+      return numeros.length === 11;
+    }),
   senha: Yup.string().required("A senha é obrigatória"),
   confirmarSenha: Yup.string()
     .required("Campo obrigatório")
@@ -71,11 +87,13 @@ export default function CadastroTime() {
   const numeroRef = useRef<TextInput>(null);
   const complementoRef = useRef<TextInput>(null);
   const emailRef = useRef<TextInput>(null);
+  const telefoneRef = useRef<TextInput>(null);
   const senhaRef = useRef<TextInput>(null);
   const confirmarSenhaRef = useRef<TextInput>(null);
 
   const [isCarregando, setIsCarregando] = useState(false);
   const [termosAceitos, setTermosAceitos] = useState(false);
+  const [mensagemErroCadastro, setMensagemErroCadastro] = useState("");
 
   const [estado, setEstado] = useState("");
   const [cidade, setCidade] = useState("");
@@ -214,6 +232,7 @@ export default function CadastroTime() {
               cor2: "",
               cep: "",
               email: "",
+              telefone: "",
               senha: "",
               confirmarSenha: "",
               numero: "",
@@ -223,6 +242,7 @@ export default function CadastroTime() {
             onSubmit={async (values, { setErrors, setTouched, resetForm }) => {
               try {
                 setIsCarregando(true);
+                setMensagemErroCadastro("");
 
                 if (!termosAceitos) {
                   setTouched({ confirmarSenha: true });
@@ -235,6 +255,14 @@ export default function CadastroTime() {
                 if (!selectedCategoria) {
                   setErrors({
                     time: "Selecione uma categoria",
+                  });
+                  return;
+                }
+
+                if (showLocationFields && !values.numero.trim()) {
+                  setTouched({ numero: true });
+                  setErrors({
+                    numero: "O número do endereço é obrigatório",
                   });
                   return;
                 }
@@ -252,6 +280,7 @@ export default function CadastroTime() {
 
                 const payload = {
                   email: values.email,
+                  telefone: values.telefone || undefined,
                   hash_senha: values.senha,
                   NM_time: values.time,
                   NM_patrono: values.patrono,
@@ -324,23 +353,37 @@ export default function CadastroTime() {
                 resetForm();
                 setLogoTime(null);
                 setTermosAceitos(false);
+                setMensagemErroCadastro("");
                 limparEndereco();
                 setSelectedModalidade(1);
                 setSelectedCategoria(1);
                 setSelectedSede("Campo do time");
 
-                router.back();
+                router.replace("/login/logar");
               } catch (error: any) {
                 console.log("Erro completo:", error);
                 console.log("Resposta do back:", error?.response?.data);
                 console.log("Status:", error?.response?.status);
                 console.log("Mensagem:", error?.message);
 
+                const status = error?.response?.status;
+                const mensagemErro =
+                  error?.response?.data?.message ||
+                  error?.message ||
+                  "Não foi possível concluir o cadastro.";
+
+                if (
+                  status === 409 &&
+                  typeof mensagemErro === "string" &&
+                  mensagemErro.toLowerCase().includes("e-mail")
+                ) {
+                  setMensagemErroCadastro(mensagemErro);
+                  return;
+                }
+
                 Alert.alert(
                   "Erro",
-                  error?.response?.data?.message ||
-                    error?.message ||
-                    "Não foi possível concluir o cadastro."
+                  mensagemErro
                 );
               } finally {
                 setIsCarregando(false);
@@ -556,11 +599,38 @@ export default function CadastroTime() {
                 <View className="mt-4" />
 
                 <Input
+                  ref={telefoneRef}
+                  label="Telefone"
+                  semMargem={true}
+                  placeholder="Cadastre seu telefone"
+                  onChangeText={(text) =>
+                    handleChange("telefone")(formatarTelefone(text))
+                  }
+                  onBlur={handleBlur("telefone")}
+                  value={values.telefone}
+                  keyboardType="phone-pad"
+                  autoCapitalize="none"
+                  enterKeyHint="next"
+                  returnKeyType="next"
+                  onSubmitEditing={() => emailRef.current?.focus()}
+                />
+                {errors.telefone && touched.telefone && (
+                  <Text className="text-red-500">{errors.telefone}</Text>
+                )}
+
+                <View className="mt-4" />
+
+                <Input
                   ref={emailRef}
                   label="E-mail"
                   semMargem={true}
                   placeholder="Cadastre seu e-mail"
-                  onChangeText={handleChange("email")}
+                  onChangeText={(text) => {
+                    if (mensagemErroCadastro) {
+                      setMensagemErroCadastro("");
+                    }
+                    handleChange("email")(text);
+                  }}
                   onBlur={handleBlur("email")}
                   value={values.email}
                   autoCapitalize="none"
@@ -642,6 +712,12 @@ export default function CadastroTime() {
                 ) : null}
 
                 <View style={{ marginTop: 32 }} />
+
+                {mensagemErroCadastro ? (
+                  <Text className="text-red-500 text-center font-urbanist mb-3">
+                    {mensagemErroCadastro}
+                  </Text>
+                ) : null}
 
                 <Botao
                   estaSubmetendo={isCarregando}

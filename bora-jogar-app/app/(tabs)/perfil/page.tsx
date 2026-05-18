@@ -13,6 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
@@ -41,14 +42,6 @@ export default function PainelDoTime() {
   const { user, signOut } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
   const { brandColor } = useTheme();
-
-  const [resumo, setResumo] = useState<TransacaoResumo | null>(null);
-  const [loadingResumo, setLoadingResumo] = useState(false);
-  const [erroResumo, setErroResumo] = useState(false);
-
-  const [jogadores, setJogadores] = useState<JogadorData[]>([]);
-  const [loadingJogadores, setLoadingJogadores] = useState(false);
-  const [erroJogadores, setErroJogadores] = useState(false);
 
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -83,6 +76,16 @@ export default function PainelDoTime() {
     }
   }
 
+  async function sairDaConta() {
+    try {
+      await signOut();
+      router.replace("/");
+    } catch (error) {
+      console.log("Erro ao sair da conta:", error);
+      Alert.alert("Erro", "Não foi possível sair da conta.");
+    }
+  }
+
   const idTime = team?.ID_time;
   const cidade = team?.cidade ?? null;
   const estado = team?.estado ?? null;
@@ -91,6 +94,36 @@ export default function PainelDoTime() {
       ? `${cidade}, ${estado}`
       : (cidade ?? estado ?? null);
   const telefone = team?.telefone ?? null;
+
+  const {
+    data: resumo,
+    isLoading: loadingResumo,
+    isError: erroResumo,
+    refetch: refetchResumo,
+  } = useQuery({
+    queryKey: ["perfil-resumo", idTime],
+    queryFn: async () => {
+      const response = await api.get<TransacaoResumo>(`/transacao/resumo/${idTime}`);
+      return response.data;
+    },
+    enabled: !!idTime,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const {
+    data: jogadores = [],
+    isLoading: loadingJogadores,
+    isError: erroJogadores,
+    refetch: refetchJogadores,
+  } = useQuery({
+    queryKey: ["perfil-jogadores", idTime],
+    queryFn: async () => {
+      const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
+      return response.data || [];
+    },
+    enabled: !!idTime,
+    staleTime: 1000 * 60 * 5,
+  });
 
   useEffect(() => {
     if (user?.ID_usuario && !team) {
@@ -103,50 +136,12 @@ export default function PainelDoTime() {
       if (user?.ID_usuario) {
         fetchTeamResumo(user.ID_usuario);
       }
-    }, [user?.ID_usuario])
+      if (idTime) {
+        void refetchResumo();
+        void refetchJogadores();
+      }
+    }, [user?.ID_usuario, idTime, fetchTeamResumo, refetchResumo, refetchJogadores])
   );
-
-  useEffect(() => {
-    async function buscarResumo() {
-      if (!idTime) return;
-      try {
-        setLoadingResumo(true);
-        setErroResumo(false);
-        const response = await api.get<TransacaoResumo>(
-          `/transacao/resumo/${idTime}`
-        );
-        setResumo(response.data);
-      } catch (error) {
-        console.log("Erro ao buscar resumo financeiro:", error);
-        setErroResumo(true);
-        setResumo(null);
-      } finally {
-        setLoadingResumo(false);
-      }
-    }
-
-    buscarResumo();
-  }, [idTime]);
-
-  useEffect(() => {
-    async function buscarJogadores() {
-      if (!idTime) return;
-      try {
-        setLoadingJogadores(true);
-        setErroJogadores(false);
-        const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
-        setJogadores(response.data || []);
-      } catch (error) {
-        console.log("Erro ao buscar jogadores:", error);
-        setErroJogadores(true);
-        setJogadores([]);
-      } finally {
-        setLoadingJogadores(false);
-      }
-    }
-
-    buscarJogadores();
-  }, [idTime]);
 
   if (loadingTeam) {
     return (
@@ -448,6 +443,15 @@ export default function PainelDoTime() {
               label="Excluir conta"
               destrutivo
               onPress={() => { fecharMenu(); setModalExcluirVisivel(true); }}
+            />
+            <SeparadorMenu />
+            <ItemMenu
+              label="Sair da conta"
+              onPress={() =>
+                navegarComMenu(() => {
+                  void sairDaConta();
+                })
+              }
             />
           </View>
         </Pressable>

@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { jwtDecode } from "jwt-decode";
 import { Stack } from "expo-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import '../global.css';
 import React, { useEffect, useState } from "react";
 import { StatusBar, Platform, View } from "react-native";
@@ -11,6 +12,8 @@ import AuthContextProvider, { useAuth } from "@/context/authContext";
 import api from "@/services/axios";
 import { TeamProvider } from "@/context/teamContext";
 import { ThemeProvider } from "@/context/themeContext";
+
+const queryClient = new QueryClient();
 
 // Configura como as notificações serão exibidas no app
 Notifications.setNotificationHandler({
@@ -131,20 +134,23 @@ function AppWithTheme() {
         vars({ "--color-brand-primary": "#25C552" }),
       ]}
     >
-      <TeamProvider>
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: "#333333" },
-            navigationBarColor: "#333333",
-          }}
-        >
-        </Stack>
-        <StatusBar
-          backgroundColor={"#333333"}
-          barStyle="light-content"
-        />
-      </TeamProvider>
+      <QueryClientProvider client={queryClient}>
+        <TeamProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              animation: "none",
+              contentStyle: { backgroundColor: "#333333" },
+              navigationBarColor: "#333333",
+            }}
+          >
+          </Stack>
+          <StatusBar
+            backgroundColor={"#333333"}
+            barStyle="light-content"
+          />
+        </TeamProvider>
+      </QueryClientProvider>
     </View>
   );
 }
