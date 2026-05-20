@@ -7,6 +7,7 @@ import BlocoConvites from "@/components/home/blocoConvites";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
+import ConviteParaRegistrar from "@/components/home/conviteParaRegistrar";
 import { router } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
@@ -91,6 +92,8 @@ export default function TelaInicial() {
             );
             }
 
+
+    const convitesParaRegistrar = team?.convitesRegistrar ?? [];
 
     const ultimosJogos = [
     ...(team?.ultimasPartidasCasa ?? []),
@@ -185,6 +188,18 @@ export default function TelaInicial() {
                         <Text className='text-color-body font-urbanist font-bold text-xl'>Últimos jogos</Text>
 
                         <View className="mt-4 gap-4">
+                            {convitesParaRegistrar.map((convite, index) => (
+                              <ConviteParaRegistrar
+                                key={convite.ID_convite ?? index}
+                                ID_convite={convite.ID_convite}
+                                DT_partida={convite.DT_partida}
+                                nomeTime1={team?.NM_time ?? ""}
+                                nomeTime2={convite.adversario.NM_time}
+                                fotoTime1={team?.anexo?.public_url ?? null}
+                                fotoTime2={convite.adversario.foto}
+                                participantes={team?.totalJogadores ?? 0}
+                              />
+                            ))}
                             {ultimosJogos.length > 0 ? (
                                 ultimosJogos.map((partida) => (
                                 <UltimoJogo
