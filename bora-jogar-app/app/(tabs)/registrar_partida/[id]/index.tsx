@@ -282,6 +282,19 @@ export default function RegistrarPartida() {
     }
   }
 
+  async function naoOcorreu() {
+    setNaoOcorreuPopupVisivel(false);
+    setEnviando(true);
+    try {
+      await api.delete(`/time/convite/${id}`);
+      router.back();
+    } catch {
+      Alert.alert("Erro", "Não foi possível registrar a partida como não ocorrida. Tente novamente.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   function formatarData(iso: string | null | undefined): string {
     if (!iso) return "—";
     return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -734,10 +747,7 @@ export default function RegistrarPartida() {
               </TouchableOpacity>
               <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
               <TouchableOpacity
-                onPress={() => {
-                  setNaoOcorreuPopupVisivel(false);
-                  // TODO: enviar ao backend
-                }}
+                onPress={naoOcorreu}
                 style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
               >
                 <Text style={{ color: "#FF3B30", fontSize: 15, fontWeight: "600" }}>Confirmar</Text>
