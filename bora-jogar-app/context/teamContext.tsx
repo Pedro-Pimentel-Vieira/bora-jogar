@@ -74,6 +74,7 @@ interface ConviteRegistrar {
   local: string | null;
   modalidade: string | null;
   adversario: {
+    ID_time?: number;
     NM_time: string;
     foto: string | null;
   };

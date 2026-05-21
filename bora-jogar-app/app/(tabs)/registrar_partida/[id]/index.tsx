@@ -8,6 +8,7 @@ import {
   ActivityIndicator,
   TextInput,
   Modal,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
@@ -41,6 +42,7 @@ interface ConviteInfo {
   modalidade: string | null;
   adversarioNome: string;
   adversarioFoto: string | null;
+  adversarioId: number | null;
 }
 
 interface GolInfo {
@@ -82,6 +84,7 @@ export default function RegistrarPartida() {
   // popups de confirmação finais
   const [confirmarPopupVisivel, setConfirmarPopupVisivel] = useState(false);
   const [naoOcorreuPopupVisivel, setNaoOcorreuPopupVisivel] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const [popupDefesas, setPopupDefesas] = useState(0);
   const [popupFinalizacoes, setPopupFinalizacoes] = useState(0);
   const [popupCartoesAmarelos, setPopupCartoesAmarelos] = useState(0);
@@ -106,6 +109,7 @@ export default function RegistrarPartida() {
         modalidade: modalidadeStr,
         adversarioNome: fromRegistrar.adversario?.NM_time ?? "—",
         adversarioFoto: fromRegistrar.adversario?.foto ?? null,
+        adversarioId: fromRegistrar.adversario?.ID_time ?? null,
       });
     } else {
       const fromPendentes = team.convitesPendentes?.find(
@@ -116,6 +120,10 @@ export default function RegistrarPartida() {
           fromPendentes.ID_time_enviou === team.ID_time
             ? fromPendentes.time_recebeu
             : fromPendentes.time_enviou;
+        const adversarioId =
+          fromPendentes.ID_time_enviou === team.ID_time
+            ? fromPendentes.ID_time_recebeu
+            : fromPendentes.ID_time_enviou;
         const rawP = fromPendentes as any;
         const modalidadeStr: string | null =
           typeof rawP.modalidade === "string"
@@ -127,6 +135,7 @@ export default function RegistrarPartida() {
           modalidade: modalidadeStr,
           adversarioNome: adversario?.NM_time ?? "—",
           adversarioFoto: adversario?.Anexo?.public_url ?? null,
+          adversarioId,
         });
       }
     }
@@ -228,6 +237,51 @@ export default function RegistrarPartida() {
     setStatsPopupId(null);
   }
 
+  async function confirmarPartida() {
+    setConfirmarPopupVisivel(false);
+    setEnviando(true);
+    try {
+      const golsTimeUm = parseInt(golsMeuTime) || 0;
+      const golsTimeDois = parseInt(golsAdversario) || 0;
+
+      const adversarioId = conviteInfo?.adversarioId ?? null;
+
+      const partidaRes = await api.post("/partida", {
+        ID_time_um: team!.ID_time,
+        ID_time_dois: adversarioId,
+        gols_time_um: golsTimeUm,
+        gols_time_dois: golsTimeDois,
+        ID_convite: Number(id),
+        confirmado: false,
+      });
+
+      const idPartida = partidaRes.data.ID_partida;
+
+      await Promise.all([
+        ...Array.from(jogouIds).map((jogadorId) =>
+          api.post(`/partida/${idPartida}/jogador`, {
+            ID_jogador: jogadorId,
+            substituido: false,
+            finalizacoes: statsMap[jogadorId]?.finalizacoes ?? 0,
+          })
+        ),
+        ...gols.map((gol) =>
+          api.post(`/partida/${idPartida}/gol`, {
+            tipo: gol.golContra ? "contra" : "normal",
+            ...(gol.autorId != null && { ID_goleador: gol.autorId }),
+            ...(gol.assistenteId != null && { ID_assistente: gol.assistenteId }),
+          })
+        ),
+      ]);
+
+      router.back();
+    } catch {
+      Alert.alert("Erro", "Não foi possível registrar a partida. Tente novamente.");
+    } finally {
+      setEnviando(false);
+    }
+  }
+
   function formatarData(iso: string | null | undefined): string {
     if (!iso) return "—";
     return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -252,7 +306,7 @@ export default function RegistrarPartida() {
     <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
       <Header titulo="Registrar partida" mostrarVoltar onPressVoltar={() => router.back()} />
 
-      {carregando ? (
+      {(carregando || enviando) ? (
         <ActivityIndicator color="#25C552" style={{ marginTop: 40 }} />
       ) : (
         <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
@@ -650,10 +704,7 @@ export default function RegistrarPartida() {
               </TouchableOpacity>
               <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
               <TouchableOpacity
-                onPress={() => {
-                  setConfirmarPopupVisivel(false);
-                  // TODO: enviar dados ao backend
-                }}
+                onPress={confirmarPartida}
                 style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
               >
                 <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Confirmar</Text>
