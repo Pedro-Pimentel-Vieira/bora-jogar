@@ -253,6 +253,7 @@ export default function RegistrarPartida() {
         gols_time_dois: golsTimeDois,
         ID_convite: Number(id),
         confirmado: false,
+        ID_time_registrou: team!.ID_time,
       });
 
       const idPartida = partidaRes.data.ID_partida;

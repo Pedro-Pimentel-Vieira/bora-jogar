@@ -128,6 +128,13 @@ export default function TabLayout() {
                     href: null,
                 }}
             />
+            <Tabs.Screen
+                name="confirmar_partida/[id]/index"
+                options={{
+                    title: "Confirmar Partida",
+                    href: null,
+                }}
+            />
         </Tabs>
     )
 }

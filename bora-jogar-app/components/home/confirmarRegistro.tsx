@@ -1,5 +1,6 @@
 import React from "react";
 import { View, Text, TouchableOpacity, Image } from "react-native";
+import { router } from "expo-router";
 
 interface ConfirmarRegistroProps {
   readonly ID_partida: number;
@@ -33,6 +34,7 @@ function EscudoTime({ nome, foto }: { readonly nome: string; readonly foto?: str
 }
 
 export default function ConfirmarRegistro({
+  ID_partida,
   DT_partida,
   nomeTime1,
   nomeTime2,
@@ -93,7 +95,7 @@ export default function ConfirmarRegistro({
         <Text style={{ color: "rgba(0,0,0,0.6)", fontSize: 12, flex: 1, marginRight: 12 }} numberOfLines={1} ellipsizeMode="tail">
           {infoStr}
         </Text>
-        <TouchableOpacity onPress={onPress}>
+        <TouchableOpacity onPress={onPress ?? (() => router.push(`/(tabs)/confirmar_partida/${ID_partida}` as any))}>
           <Text style={{ color: "#1A1A1A", fontSize: 12, fontWeight: "700", textDecorationLine: "underline" }}>
             Confirmar registro
           </Text>

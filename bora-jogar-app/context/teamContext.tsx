@@ -102,7 +102,8 @@ export interface PartidaConfirmar {
   ID_perdedor: number | null;
   ID_time_um: number;
   ID_time_dois: number;
-  convite: { DT_partida: string; local: string } | null;
+  ID_time_registrou?: number | null;
+  convite: { DT_partida: string; local: string; modalidade?: { modalidade: string } | null } | null;
   time_um: TimeInfo;
   time_dois: TimeInfo;
 }
