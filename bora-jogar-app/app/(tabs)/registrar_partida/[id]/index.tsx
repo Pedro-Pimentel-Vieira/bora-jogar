@@ -158,9 +158,9 @@ export default function RegistrarPartida() {
           defaultStats[j.ID_jogador] = { defesas: 0, finalizacoes: 0, cartoesAmarelos: 0, cartaoVermelho: false };
         });
         setStatsMap(defaultStats);
+        setCarregando(false);
       })
-      .catch(() => setJogadores([]))
-      .finally(() => setCarregando(false));
+      .catch(() => { setJogadores([]); setCarregando(false); });
   }, [team, id]);
 
   useEffect(() => {
@@ -256,7 +256,7 @@ export default function RegistrarPartida() {
         ID_time_registrou: team!.ID_time,
       });
 
-      const idPartida = partidaRes.data.ID_partida;
+      const idPartida = (partidaRes.data as any).ID_partida;
 
       await Promise.all([
         ...Array.from(jogouIds).map((jogadorId) =>

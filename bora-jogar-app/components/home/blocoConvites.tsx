@@ -1,5 +1,6 @@
 import { useTheme } from "@/context/themeContext";
 import { FontAwesome } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React from "react";
 import { View, Text, Image } from "react-native";
 import Svg, { Path } from "react-native-svg";
@@ -53,7 +54,7 @@ export default function BlocoConvites({ convites }: BlocoConvitesProps) {
             {/* Header */}
             <HeaderBloco
                 tipoBloco="Convites"
-                onPress={() => {}}
+                onPress={() => router.push("/(tabs)/convites/page" as any)}
             />
 
             <View className="mt-4 min-h-[160px] relative">

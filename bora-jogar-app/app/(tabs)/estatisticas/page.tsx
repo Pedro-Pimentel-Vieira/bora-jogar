@@ -87,9 +87,8 @@ export default function EstatisticasDoTime() {
     setCarregando(true);
     api
       .get(`/time/estatisticas/${team.ID_time}`)
-      .then((res) => setEstatisticas(res.data))
-      .catch((err) => console.error("Erro ao buscar estatísticas:", err))
-      .finally(() => setCarregando(false));
+      .then((res) => { setEstatisticas(res.data as any); setCarregando(false); })
+      .catch((err) => { console.error("Erro ao buscar estatísticas:", err); setCarregando(false); });
   }, [team?.ID_time]);
 
   const categoriaNome = team?.ID_categoria

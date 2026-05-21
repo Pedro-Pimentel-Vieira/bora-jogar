@@ -8,7 +8,6 @@ import React, {
   useState,
   ReactNode,
 } from "react";
-import axios from "axios";
 import api from "@/services/axios";
 import { useAuth } from "@/context/authContext";
 
@@ -315,15 +314,7 @@ export function TeamProvider({
         },
       });
     } catch (error) {
-      if (axios.isAxiosError(error)) {
-        console.log("Erro ao buscar resumo do time:", {
-          status: error.response?.status,
-          data: error.response?.data,
-          message: error.message,
-        });
-      } else {
-        console.log("Erro ao buscar resumo do time:", error);
-      }
+      console.log("Erro ao buscar resumo do time:", error);
       if (!hasCachedTeam) {
         setTeam(null);
       }

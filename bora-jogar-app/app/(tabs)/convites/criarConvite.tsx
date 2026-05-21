@@ -485,7 +485,7 @@ export default function TelaCriarConvite() {
                         fontSize: 16,
                         height: "100%",
                         borderWidth: 0,
-                        outlineStyle: "none",
+                        outlineStyle: "none" as any,
                       }}
                     />
                   </View>

@@ -218,7 +218,7 @@ export default function AdicionarJogador() {
       console.log("[AdicionarJogador] Passo 1 — sucesso:", resJogador.data);
 
       const idJogador =
-        resJogador.data?.jogador?.ID_jogador ?? null;
+        (resJogador.data as any)?.jogador?.ID_jogador ?? null;
       if (!idJogador) {
         throw new Error("ID do jogador não retornado pela API.");
       }

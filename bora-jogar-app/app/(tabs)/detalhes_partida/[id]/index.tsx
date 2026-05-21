@@ -85,9 +85,8 @@ export default function DetalhesPartida() {
     setCarregando(true);
     api
       .get(`/partida/${id}`)
-      .then((res) => setPartida(res.data))
-      .catch((err) => console.error("Erro ao buscar detalhes da partida:", err))
-      .finally(() => setCarregando(false));
+      .then((res) => { setPartida(res.data as any); setCarregando(false); })
+      .catch((err) => { console.error("Erro ao buscar detalhes da partida:", err); setCarregando(false); });
   }, [id]);
 
   const meuTime = partida
