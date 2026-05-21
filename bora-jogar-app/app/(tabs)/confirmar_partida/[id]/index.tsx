@@ -159,14 +159,22 @@ export default function ConfirmarPartida() {
           (g) => g.tipo === "contra" || (g.goleador != null && myPlayerIds.has(g.goleador.ID_jogador))
         );
         originalGolIds.current = golsDoMeuTime.map((g) => g.ID_gol);
-        setGols(golsDoMeuTime.map((g) => ({
+        const dbGols: GolInfo[] = golsDoMeuTime.map((g) => ({
           ID_gol: g.ID_gol,
           autorId: g.goleador?.ID_jogador ?? null,
           autorNome: g.goleador ? `${g.goleador.NM_jogador} ${g.goleador.sobrenome}` : null,
           assistenteId: g.assistente?.ID_jogador ?? null,
           assistenteNome: g.assistente ? `${g.assistente.NM_jogador} ${g.assistente.sobrenome}` : null,
           golContra: g.tipo === "contra",
-        })));
+        }));
+        // Fill remaining slots so total matches the registered score
+        const emptySlots = Math.max(0, golsMeus - dbGols.length);
+        const emptyGols: GolInfo[] = Array.from({ length: emptySlots }, () => ({
+          autorId: null, autorNome: null,
+          assistenteId: null, assistenteNome: null,
+          golContra: false,
+        }));
+        setGols([...dbGols, ...emptyGols]);
       })
       .catch(() => setJogadores([]))
       .finally(() => setCarregando(false));
