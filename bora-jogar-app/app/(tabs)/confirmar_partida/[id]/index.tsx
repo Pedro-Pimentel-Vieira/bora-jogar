@@ -323,7 +323,7 @@ export default function ConfirmarPartida() {
     setNaoOcorreuPopupVisivel(false);
     setEnviando(true);
     try {
-      // TODO: implementar endpoint de não ocorreu para confirmar_partida
+      await api.delete(`/partida/${id}`);
       router.back();
     } catch {
       Alert.alert("Erro", "Não foi possível registrar a partida como não ocorrida. Tente novamente.");
@@ -346,6 +346,9 @@ export default function ConfirmarPartida() {
   const fotoMeuTime = team?.anexo?.public_url ?? null;
   const nomeAdversario = partidaInfo?.adversarioNome ?? "—";
   const fotoAdversario = partidaInfo?.adversarioFoto ?? null;
+  const scoreChanged =
+    (parseInt(golsMeuTime) || 0) !== (partidaInfo?.golsMeuTimeInicial ?? 0) ||
+    (parseInt(golsAdversario) || 0) !== (partidaInfo?.golsAdversarioInicial ?? 0);
   const jogadoresQueJogaram = jogadores.filter((j) => jogouIds.has(j.ID_jogador));
   const statsPopupJogador = jogadores.find((j) => j.ID_jogador === statsPopupId) ?? null;
   const golsDoPopupJogador = gols.filter((g) => !g.golContra && g.autorId === statsPopupId).length;
@@ -567,7 +570,9 @@ export default function ConfirmarPartida() {
               }}
               style={{ height: 50, borderRadius: 12, backgroundColor: "#25C552", alignItems: "center", justifyContent: "center" }}
             >
-              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>Confirmar</Text>
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>
+                {scoreChanged ? "Enviar contraproposta" : "Confirmar"}
+              </Text>
             </TouchableOpacity>
           </View>
         </ScrollView>
@@ -717,11 +722,12 @@ export default function ConfirmarPartida() {
             <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#1A3A2A", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
               <MaterialCommunityIcons name="check-circle-outline" size={32} color="#25C552" />
             </View>
-            <Text style={{ color: "#EDEDED", fontSize: 17, fontWeight: "bold", textAlign: "center", marginBottom: 10 }}>Confirmar partida?</Text>
+            <Text style={{ color: "#EDEDED", fontSize: 17, fontWeight: "bold", textAlign: "center", marginBottom: 10 }}>
+              {scoreChanged ? "Enviar contraproposta?" : "Confirmar partida?"}
+            </Text>
             <Text style={{ color: "#AAAAAA", fontSize: 14, textAlign: "center", lineHeight: 20 }}>
-              {parseInt(golsMeuTime) !== (partidaInfo?.golsMeuTimeInicial ?? 0) ||
-               parseInt(golsAdversario) !== (partidaInfo?.golsAdversarioInicial ?? 0)
-                ? "O placar foi alterado. O outro time receberá para re-avaliar."
+              {scoreChanged
+                ? "Você alterou o placar. O outro time receberá para re-avaliar."
                 : "Os dados da partida serão confirmados. Esta ação não pode ser desfeita."}
             </Text>
             <View style={{ height: 1, backgroundColor: "#3A3A3A", width: "100%", marginTop: 24 }} />
