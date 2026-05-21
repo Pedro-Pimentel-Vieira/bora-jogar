@@ -7,15 +7,17 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
+  Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
 import { MaterialIcons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { FontAwesome } from "@expo/vector-icons";
+import FontAwesome6 from "@expo/vector-icons/FontAwesome6";
+import { SportShoe } from "lucide-react-native";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import Header from "@/components/header";
-import PopupJogador from "@/components/popupJogador";
 
 interface Jogador {
   ID_jogador: number;
@@ -23,8 +25,6 @@ interface Jogador {
   sobrenome: string;
   posicao: string | null;
   foto: string | null;
-  finalizacoes: number;
-  cartoes: { tipo: string; tempo: string | null }[];
 }
 
 interface JogadorAPI {
@@ -43,21 +43,34 @@ interface ConviteInfo {
   adversarioFoto: string | null;
 }
 
+interface GolInfo {
+  autorId: number | null;
+  autorNome: string | null;
+  assistenteId: number | null;
+  assistenteNome: string | null;
+  golContra: boolean;
+}
+
 export default function RegistrarPartida() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { team } = useTeam();
   const [carregando, setCarregando] = useState(true);
   const [jogadores, setJogadores] = useState<Jogador[]>([]);
-  const [jogadorPopup, setJogadorPopup] = useState<Jogador | null>(null);
   const [conviteInfo, setConviteInfo] = useState<ConviteInfo | null>(null);
   const [golsMeuTime, setGolsMeuTime] = useState("");
   const [golsAdversario, setGolsAdversario] = useState("");
   const [jogouIds, setJogouIds] = useState<Set<number>>(new Set());
+  const [gols, setGols] = useState<GolInfo[]>([]);
+
+  // popup state
+  const [golPopupIndex, setGolPopupIndex] = useState<number | null>(null);
+  const [popupAutorId, setPopupAutorId] = useState<number | null>(null);
+  const [popupAssistenteId, setPopupAssistenteId] = useState<number | null>(null);
+  const [popupGolContra, setPopupGolContra] = useState(false);
 
   useEffect(() => {
     if (!team || !id) return;
 
-    // Tenta encontrar o convite em convitesRegistrar
     const fromRegistrar = team.convitesRegistrar?.find(
       (c) => String(c.ID_convite) === String(id)
     );
@@ -68,7 +81,6 @@ export default function RegistrarPartida() {
         typeof raw.modalidade === "string"
           ? raw.modalidade
           : raw.modalidade?.modalidade ?? null;
-
       setConviteInfo({
         DT_partida: fromRegistrar.DT_partida ?? null,
         local: fromRegistrar.local ?? null,
@@ -77,23 +89,19 @@ export default function RegistrarPartida() {
         adversarioFoto: fromRegistrar.adversario?.foto ?? null,
       });
     } else {
-      // Fallback: tenta em convitesPendentes (tem dados mais completos)
       const fromPendentes = team.convitesPendentes?.find(
         (c) => String(c.ID_convite) === String(id)
       );
-
       if (fromPendentes) {
         const adversario =
           fromPendentes.ID_time_enviou === team.ID_time
             ? fromPendentes.time_recebeu
             : fromPendentes.time_enviou;
-
         const rawP = fromPendentes as any;
         const modalidadeStr: string | null =
           typeof rawP.modalidade === "string"
             ? rawP.modalidade
             : rawP.modalidade?.modalidade ?? null;
-
         setConviteInfo({
           DT_partida: fromPendentes.DT_partida ?? null,
           local: fromPendentes.local ?? null,
@@ -104,7 +112,6 @@ export default function RegistrarPartida() {
       }
     }
 
-    // Busca os jogadores do meu time
     setCarregando(true);
     api
       .get<JogadorAPI[]>(`/time/jogadores/${team.ID_time}`)
@@ -115,8 +122,6 @@ export default function RegistrarPartida() {
           sobrenome: j.sobrenome,
           posicao: j.posicao ?? null,
           foto: j.foto ?? null,
-          finalizacoes: 0,
-          cartoes: [],
         }));
         setJogadores(lista);
         setJogouIds(new Set(lista.map((j) => j.ID_jogador)));
@@ -125,6 +130,25 @@ export default function RegistrarPartida() {
       .finally(() => setCarregando(false));
   }, [team, id]);
 
+  // Sync gols array length with golsMeuTime
+  useEffect(() => {
+    const count = parseInt(golsMeuTime) || 0;
+    setGols((prev) => {
+      if (count === prev.length) return prev;
+      if (count > prev.length) {
+        const extras = Array.from({ length: count - prev.length }, () => ({
+          autorId: null,
+          autorNome: null,
+          assistenteId: null,
+          assistenteNome: null,
+          golContra: false,
+        }));
+        return [...prev, ...extras];
+      }
+      return prev.slice(0, count);
+    });
+  }, [golsMeuTime]);
+
   function toggleJogou(id: number) {
     setJogouIds((prev) => {
       const next = new Set(prev);
@@ -132,6 +156,40 @@ export default function RegistrarPartida() {
       else next.add(id);
       return next;
     });
+  }
+
+  function abrirPopupGol(index: number) {
+    const gol = gols[index];
+    setPopupAutorId(gol.autorId);
+    setPopupAssistenteId(gol.assistenteId);
+    setPopupGolContra(gol.golContra);
+    setGolPopupIndex(index);
+  }
+
+  function confirmarGol() {
+    if (golPopupIndex === null) return;
+    const autorJogador = jogadores.find((j) => j.ID_jogador === popupAutorId);
+    const assistenteJogador = jogadores.find((j) => j.ID_jogador === popupAssistenteId);
+    setGols((prev) => {
+      const next = [...prev];
+      next[golPopupIndex] = {
+        autorId: popupGolContra ? null : popupAutorId,
+        autorNome: popupGolContra
+          ? null
+          : autorJogador
+          ? `${autorJogador.NM_jogador} ${autorJogador.sobrenome}`
+          : null,
+        assistenteId: popupGolContra ? null : popupAssistenteId,
+        assistenteNome: popupGolContra
+          ? null
+          : assistenteJogador
+          ? `${assistenteJogador.NM_jogador} ${assistenteJogador.sobrenome}`
+          : null,
+        golContra: popupGolContra,
+      };
+      return next;
+    });
+    setGolPopupIndex(null);
   }
 
   function formatarData(iso: string | null | undefined): string {
@@ -154,6 +212,7 @@ export default function RegistrarPartida() {
   const fotoMeuTime = team?.anexo?.public_url ?? null;
   const nomeAdversario = conviteInfo?.adversarioNome ?? "—";
   const fotoAdversario = conviteInfo?.adversarioFoto ?? null;
+  const jogadoresQueJogaram = jogadores.filter((j) => jogouIds.has(j.ID_jogador));
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
@@ -187,15 +246,9 @@ export default function RegistrarPartida() {
 
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               {fotoMeuTime ? (
-                <Image
-                  source={{ uri: fotoMeuTime }}
-                  style={{ width: 36, height: 36, borderRadius: 18 }}
-                />
+                <Image source={{ uri: fotoMeuTime }} style={{ width: 36, height: 36, borderRadius: 18 }} />
               ) : (
-                <View style={{
-                  width: 36, height: 36, borderRadius: 18,
-                  backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center",
-                }}>
+                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center" }}>
                   <FontAwesome name="shield" size={18} color="#EDEDED" />
                 </View>
               )}
@@ -208,16 +261,7 @@ export default function RegistrarPartida() {
                   maxLength={2}
                   placeholder="—"
                   placeholderTextColor="#888888"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    backgroundColor: "#444444",
-                    borderRadius: 8,
-                    color: "#EDEDED",
-                    fontSize: 20,
-                    fontWeight: "bold",
-                    textAlign: "center",
-                  }}
+                  style={{ width: 40, height: 40, backgroundColor: "#444444", borderRadius: 8, color: "#EDEDED", fontSize: 20, fontWeight: "bold", textAlign: "center" }}
                 />
                 <Text style={{ color: "#EDEDED", fontSize: 18, fontWeight: "bold" }}>x</Text>
                 <TextInput
@@ -227,29 +271,14 @@ export default function RegistrarPartida() {
                   maxLength={2}
                   placeholder="—"
                   placeholderTextColor="#888888"
-                  style={{
-                    width: 40,
-                    height: 40,
-                    backgroundColor: "#444444",
-                    borderRadius: 8,
-                    color: "#EDEDED",
-                    fontSize: 20,
-                    fontWeight: "bold",
-                    textAlign: "center",
-                  }}
+                  style={{ width: 40, height: 40, backgroundColor: "#444444", borderRadius: 8, color: "#EDEDED", fontSize: 20, fontWeight: "bold", textAlign: "center" }}
                 />
               </View>
 
               {fotoAdversario ? (
-                <Image
-                  source={{ uri: fotoAdversario }}
-                  style={{ width: 36, height: 36, borderRadius: 18 }}
-                />
+                <Image source={{ uri: fotoAdversario }} style={{ width: 36, height: 36, borderRadius: 18 }} />
               ) : (
-                <View style={{
-                  width: 36, height: 36, borderRadius: 18,
-                  backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center",
-                }}>
+                <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center" }}>
                   <FontAwesome name="shield" size={18} color="#EDEDED" />
                 </View>
               )}
@@ -281,23 +310,13 @@ export default function RegistrarPartida() {
           ))}
 
           {/* JOGADORES */}
-          <View style={{
-            flexDirection: "row",
-            alignItems: "center",
-            justifyContent: "space-between",
-            marginTop: 8,
-            marginBottom: 12,
-          }}>
-            <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold" }}>
-              Jogadores
-            </Text>
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 8, marginBottom: 12 }}>
+            <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold" }}>Jogadores</Text>
             <Text style={{ color: "#AAAAAA", fontSize: 13 }}>Jogou</Text>
           </View>
 
           {jogadores.length === 0 ? (
-            <Text style={{ color: "#AAAAAA", fontSize: 14, marginBottom: 16 }}>
-              Nenhum jogador registrado.
-            </Text>
+            <Text style={{ color: "#AAAAAA", fontSize: 14, marginBottom: 16 }}>Nenhum jogador registrado.</Text>
           ) : (
             jogadores.map((jogador) => {
               const jogou = jogouIds.has(jogador.ID_jogador);
@@ -305,25 +324,12 @@ export default function RegistrarPartida() {
                 <TouchableOpacity
                   key={jogador.ID_jogador}
                   onPress={() => toggleJogou(jogador.ID_jogador)}
-                  style={{
-                    flexDirection: "row",
-                    alignItems: "center",
-                    paddingVertical: 12,
-                    borderBottomWidth: 1,
-                    borderBottomColor: "#444444",
-                    gap: 12,
-                  }}
+                  style={{ flexDirection: "row", alignItems: "center", paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: "#444444", gap: 12 }}
                 >
                   {jogador.foto ? (
-                    <Image
-                      source={{ uri: jogador.foto }}
-                      style={{ width: 44, height: 44, borderRadius: 22 }}
-                    />
+                    <Image source={{ uri: jogador.foto }} style={{ width: 44, height: 44, borderRadius: 22 }} />
                   ) : (
-                    <View style={{
-                      width: 44, height: 44, borderRadius: 22,
-                      backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center",
-                    }}>
+                    <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: "#4F4F4F", alignItems: "center", justifyContent: "center" }}>
                       <FontAwesome name="user" size={22} color="#EDEDED" />
                     </View>
                   )}
@@ -336,86 +342,196 @@ export default function RegistrarPartida() {
                     </Text>
                   </View>
                   <View style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 6,
-                    borderWidth: 2,
+                    width: 24, height: 24, borderRadius: 6, borderWidth: 2,
                     borderColor: jogou ? "#25C552" : "#888888",
                     backgroundColor: jogou ? "#25C552" : "transparent",
-                    alignItems: "center",
-                    justifyContent: "center",
+                    alignItems: "center", justifyContent: "center",
                   }}>
-                    {jogou && (
-                      <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" />
-                    )}
+                    {jogou && <MaterialCommunityIcons name="check" size={16} color="#FFFFFF" />}
                   </View>
                 </TouchableOpacity>
               );
             })
           )}
 
-          <TouchableOpacity
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              marginTop: 12,
-              marginBottom: 4,
-              paddingVertical: 12,
-              borderWidth: 1,
-              borderColor: "#444444",
-              borderRadius: 8,
-              gap: 8,
-            }}
-          >
+          <TouchableOpacity style={{
+            flexDirection: "row", alignItems: "center", justifyContent: "center",
+            marginTop: 12, marginBottom: 4, paddingVertical: 12,
+            borderWidth: 1, borderColor: "#444444", borderRadius: 8, gap: 8,
+          }}>
             <MaterialCommunityIcons name="account-plus-outline" size={20} color="#25C552" />
-            <Text style={{ color: "#25C552", fontSize: 14, fontWeight: "600" }}>
-              Adicionar convidado
-            </Text>
+            <Text style={{ color: "#25C552", fontSize: 14, fontWeight: "600" }}>Adicionar convidado</Text>
           </TouchableOpacity>
 
-          {/* ESTATÍSTICAS DO JOGO */}
-          <Text style={{
-            color: "#EDEDED", fontSize: 16, fontWeight: "bold",
-            marginTop: 32, marginBottom: 12,
-          }}>
-            Estatísticas do jogo
-          </Text>
-
-          {[
-            { icone: "soccer", rotulo: "Gols marcados", valor: 0 },
-            { icone: "shield-off-outline", rotulo: "Gols sofridos", valor: 0 },
-            { icone: "account-arrow-right-outline", rotulo: "Assistências", valor: 0 },
-            { icone: "shield-check-outline", rotulo: "Defesas", valor: 0 },
-          ].map((item) => (
-            <View key={item.rotulo} style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-              paddingVertical: 12,
-              borderBottomWidth: 1,
-              borderBottomColor: "#444444",
-            }}>
-              <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-                <MaterialCommunityIcons name={item.icone as any} size={20} color="#25C552" />
-                <Text style={{ color: "#EDEDED", fontSize: 14 }}>{item.rotulo}</Text>
-              </View>
-              <Text style={{ color: "#EDEDED", fontSize: 14, fontWeight: "600" }}>
-                {String(item.valor).padStart(2, "0")}
+          {/* GOLS */}
+          {gols.length > 0 && (
+            <>
+              <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold", marginTop: 32, marginBottom: 12 }}>
+                Gols
               </Text>
-            </View>
-          ))}
+
+              {gols.map((gol, index) => (
+                <TouchableOpacity
+                  key={index}
+                  onPress={() => abrirPopupGol(index)}
+                  style={{
+                    backgroundColor: "#3A3A3A",
+                    borderRadius: 10,
+                    padding: 14,
+                    marginBottom: 10,
+                  }}
+                >
+                  {gol.golContra ? (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                      <FontAwesome6 name="futbol" size={18} color="#FF3B30" />
+                      <Text style={{ color: "#FF3B30", fontSize: 14, fontWeight: "600" }}>Gol contra</Text>
+                    </View>
+                  ) : (
+                    <>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                        <FontAwesome6 name="futbol" size={18} color="#25C552" />
+                        <Text style={{ color: gol.autorNome ? "#EDEDED" : "#666666", fontSize: 14 }}>
+                          {gol.autorNome ?? "Toque para preencher"}
+                        </Text>
+                      </View>
+                      {(gol.autorNome || gol.assistenteNome) && (
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 }}>
+                          <SportShoe size={18} color="#25C552" />
+                          <Text style={{ color: gol.assistenteNome ? "#EDEDED" : "#666666", fontSize: 13 }}>
+                            {gol.assistenteNome ?? "Sem assistência"}
+                          </Text>
+                        </View>
+                      )}
+                    </>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </>
+          )}
         </ScrollView>
       )}
 
-      <PopupJogador
-        isVisible={jogadorPopup !== null}
-        onClose={() => setJogadorPopup(null)}
-        jogador={jogadorPopup}
-        gols={0}
-        assistencias={0}
-        finalizacoes={jogadorPopup?.finalizacoes ?? 0}
-      />
+      {/* POPUP GOL */}
+      <Modal
+        visible={golPopupIndex !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setGolPopupIndex(null)}
+      >
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 }}>
+          <View style={{ backgroundColor: "#2A2A2A", borderRadius: 14, overflow: "hidden", maxHeight: "85%" }}>
+
+            {/* Header popup */}
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+              <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold" }}>
+                Gol {golPopupIndex !== null ? golPopupIndex + 1 : ""}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setPopupGolContra((v) => !v)}
+                style={{
+                  flexDirection: "row", alignItems: "center", gap: 6,
+                  paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
+                  backgroundColor: popupGolContra ? "#FF3B30" : "#444444",
+                }}
+              >
+                <FontAwesome6 name="futbol" size={14} color={popupGolContra ? "#FFFFFF" : "#AAAAAA"} />
+                <Text style={{ color: popupGolContra ? "#FFFFFF" : "#AAAAAA", fontSize: 13, fontWeight: "600" }}>
+                  Gol contra
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
+              {!popupGolContra ? (
+                <>
+                  {/* Autor */}
+                  <Text style={{ color: "#AAAAAA", fontSize: 13, fontWeight: "600", marginTop: 16, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>
+                    Autor
+                  </Text>
+                  {jogadoresQueJogaram.length === 0 ? (
+                    <Text style={{ color: "#666666", fontSize: 14, marginBottom: 8 }}>Nenhum jogador disponível.</Text>
+                  ) : (
+                    jogadoresQueJogaram.map((j) => {
+                      const selecionado = popupAutorId === j.ID_jogador;
+                      return (
+                        <TouchableOpacity
+                          key={j.ID_jogador}
+                          onPress={() => setPopupAutorId(selecionado ? null : j.ID_jogador)}
+                          style={{
+                            flexDirection: "row", alignItems: "center", justifyContent: "space-between",
+                            paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#3A3A3A",
+                          }}
+                        >
+                          <Text style={{ color: selecionado ? "#25C552" : "#EDEDED", fontSize: 14, fontWeight: selecionado ? "600" : "400" }}>
+                            {j.NM_jogador} {j.sobrenome}
+                          </Text>
+                          {selecionado && <MaterialCommunityIcons name="check-circle" size={20} color="#25C552" />}
+                        </TouchableOpacity>
+                      );
+                    })
+                  )}
+
+                  {/* Assistente */}
+                  <Text style={{ color: "#AAAAAA", fontSize: 13, fontWeight: "600", marginTop: 20, marginBottom: 8, textTransform: "uppercase", letterSpacing: 0.8 }}>
+                    Assistente
+                  </Text>
+                  <TouchableOpacity
+                    onPress={() => setPopupAssistenteId(null)}
+                    style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}
+                  >
+                    <Text style={{ color: popupAssistenteId === null ? "#25C552" : "#AAAAAA", fontSize: 14, fontWeight: popupAssistenteId === null ? "600" : "400" }}>
+                      Sem assistência
+                    </Text>
+                    {popupAssistenteId === null && <MaterialCommunityIcons name="check-circle" size={20} color="#25C552" />}
+                  </TouchableOpacity>
+                  {jogadoresQueJogaram.map((j) => {
+                    const selecionado = popupAssistenteId === j.ID_jogador;
+                    return (
+                      <TouchableOpacity
+                        key={j.ID_jogador}
+                        onPress={() => setPopupAssistenteId(selecionado ? null : j.ID_jogador)}
+                        style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}
+                      >
+                        <Text style={{ color: selecionado ? "#25C552" : "#EDEDED", fontSize: 14, fontWeight: selecionado ? "600" : "400" }}>
+                          {j.NM_jogador} {j.sobrenome}
+                        </Text>
+                        {selecionado && <MaterialCommunityIcons name="check-circle" size={20} color="#25C552" />}
+                      </TouchableOpacity>
+                    );
+                  })}
+                  <View style={{ height: 20 }} />
+                </>
+              ) : (
+                <View style={{ alignItems: "center", paddingVertical: 32, gap: 10 }}>
+                  <FontAwesome6 name="futbol" size={36} color="#FF3B30" />
+                  <Text style={{ color: "#FF3B30", fontSize: 16, fontWeight: "600" }}>Gol contra selecionado</Text>
+                  <Text style={{ color: "#888888", fontSize: 13, textAlign: "center" }}>
+                    Toque em "Gol contra" novamente para cancelar.
+                  </Text>
+                </View>
+              )}
+            </ScrollView>
+
+            {/* Footer popup */}
+            <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "#3A3A3A" }}>
+              <TouchableOpacity
+                onPress={() => setGolPopupIndex(null)}
+                style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}
+              >
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
+              </TouchableOpacity>
+              <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
+              <TouchableOpacity
+                onPress={confirmarGol}
+                style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}
+              >
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Confirmar</Text>
+              </TouchableOpacity>
+            </View>
+
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
