@@ -78,6 +78,10 @@ export default function RegistrarPartida() {
 
   // popup stats jogador
   const [statsPopupId, setStatsPopupId] = useState<number | null>(null);
+
+  // popups de confirmação finais
+  const [confirmarPopupVisivel, setConfirmarPopupVisivel] = useState(false);
+  const [naoOcorreuPopupVisivel, setNaoOcorreuPopupVisivel] = useState(false);
   const [popupDefesas, setPopupDefesas] = useState(0);
   const [popupFinalizacoes, setPopupFinalizacoes] = useState(0);
   const [popupCartoesAmarelos, setPopupCartoesAmarelos] = useState(0);
@@ -428,6 +432,22 @@ export default function RegistrarPartida() {
               ))}
             </>
           )}
+
+          {/* BOTÕES FINAIS */}
+          <View style={{ marginTop: 32, gap: 12 }}>
+            <TouchableOpacity
+              onPress={() => setNaoOcorreuPopupVisivel(true)}
+              style={{ height: 50, borderRadius: 12, borderWidth: 2, borderColor: "#25C552", alignItems: "center", justifyContent: "center" }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>Não ocorreu</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => setConfirmarPopupVisivel(true)}
+              style={{ height: 50, borderRadius: 12, backgroundColor: "#25C552", alignItems: "center", justifyContent: "center" }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>Confirmar</Text>
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       )}
 
@@ -606,6 +626,72 @@ export default function RegistrarPartida() {
               </TouchableOpacity>
             </View>
 
+          </View>
+        </View>
+      </Modal>
+
+      {/* POPUP CONFIRMAR PARTIDA */}
+      <Modal visible={confirmarPopupVisivel} transparent animationType="fade" onRequestClose={() => setConfirmarPopupVisivel(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", padding: 20 }}>
+          <View style={{ backgroundColor: "#2A2A2A", borderRadius: 16, borderWidth: 1, borderColor: "#3A3A3A", padding: 24, width: "100%", maxWidth: 360, alignItems: "center" }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#1A3A2A", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+              <MaterialCommunityIcons name="check-circle-outline" size={32} color="#25C552" />
+            </View>
+            <Text style={{ color: "#EDEDED", fontSize: 17, fontWeight: "bold", textAlign: "center", marginBottom: 10 }}>
+              Confirmar partida?
+            </Text>
+            <Text style={{ color: "#AAAAAA", fontSize: 14, textAlign: "center", lineHeight: 20 }}>
+              Os dados da partida serão registrados. Esta ação não pode ser desfeita.
+            </Text>
+            <View style={{ height: 1, backgroundColor: "#3A3A3A", width: "100%", marginTop: 24 }} />
+            <View style={{ flexDirection: "row", width: "100%" }}>
+              <TouchableOpacity onPress={() => setConfirmarPopupVisivel(false)} style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}>
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
+              </TouchableOpacity>
+              <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
+              <TouchableOpacity
+                onPress={() => {
+                  setConfirmarPopupVisivel(false);
+                  // TODO: enviar dados ao backend
+                }}
+                style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+              >
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Confirmar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* POPUP NÃO OCORREU */}
+      <Modal visible={naoOcorreuPopupVisivel} transparent animationType="fade" onRequestClose={() => setNaoOcorreuPopupVisivel(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", alignItems: "center", padding: 20 }}>
+          <View style={{ backgroundColor: "#2A2A2A", borderRadius: 16, borderWidth: 1, borderColor: "#3A3A3A", padding: 24, width: "100%", maxWidth: 360, alignItems: "center" }}>
+            <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: "#3A1A1A", alignItems: "center", justifyContent: "center", marginBottom: 16 }}>
+              <MaterialCommunityIcons name="close-circle-outline" size={32} color="#FF3B30" />
+            </View>
+            <Text style={{ color: "#EDEDED", fontSize: 17, fontWeight: "bold", textAlign: "center", marginBottom: 10 }}>
+              Partida não ocorreu?
+            </Text>
+            <Text style={{ color: "#AAAAAA", fontSize: 14, textAlign: "center", lineHeight: 20 }}>
+              A partida será marcada como não realizada. Esta ação não pode ser desfeita.
+            </Text>
+            <View style={{ height: 1, backgroundColor: "#3A3A3A", width: "100%", marginTop: 24 }} />
+            <View style={{ flexDirection: "row", width: "100%" }}>
+              <TouchableOpacity onPress={() => setNaoOcorreuPopupVisivel(false)} style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}>
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
+              </TouchableOpacity>
+              <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
+              <TouchableOpacity
+                onPress={() => {
+                  setNaoOcorreuPopupVisivel(false);
+                  // TODO: enviar ao backend
+                }}
+                style={{ flex: 1, paddingVertical: 14, alignItems: "center" }}
+              >
+                <Text style={{ color: "#FF3B30", fontSize: 15, fontWeight: "600" }}>Confirmar</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         </View>
       </Modal>

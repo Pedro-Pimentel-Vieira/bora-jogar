@@ -121,6 +121,13 @@ export default function TabLayout() {
                     href: null,
                 }}
             />
+            <Tabs.Screen
+                name="registrar_partida/[id]/index"
+                options={{
+                    title: "Registrar Partida",
+                    href: null,
+                }}
+            />
         </Tabs>
     )
 }
