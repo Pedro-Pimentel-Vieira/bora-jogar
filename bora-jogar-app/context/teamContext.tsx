@@ -92,6 +92,21 @@ interface PartidaResumo {
   time_dois: TimeInfo;
 }
 
+export interface PartidaConfirmar {
+  ID_partida: number;
+  resultado: string;
+  confirmado: boolean;
+  gols_time_um: number;
+  gols_time_dois: number;
+  ID_vencedor: number | null;
+  ID_perdedor: number | null;
+  ID_time_um: number;
+  ID_time_dois: number;
+  convite: { DT_partida: string; local: string } | null;
+  time_um: TimeInfo;
+  time_dois: TimeInfo;
+}
+
 interface EstatisticasResumo {
   totalPartidas: number;
   totalGols: number;
@@ -131,6 +146,7 @@ interface TeamResponse {
   ultimasPartidasFora?: PartidaResumo[];
   convitesPendentes?: ConviteBruto[];
   convitesRegistrar?: ConviteRegistrar[];
+  partidasConfirmar?: PartidaConfirmar[];
   estatisticas?: EstatisticasResumo;
   favoritos?: TimeInfo[];
 }
@@ -158,6 +174,7 @@ interface TeamData {
   ultimasPartidasFora?: PartidaResumo[];
   convitesPendentes?: ConviteBruto[];
   convitesRegistrar?: ConviteRegistrar[];
+  partidasConfirmar?: PartidaConfirmar[];
   estatisticas?: EstatisticasResumo;
   favoritos?: TimeInfo[];
 }
@@ -251,6 +268,7 @@ export function TeamProvider({
         ultimasPartidasFora: data.ultimasPartidasFora ?? [],
         convitesPendentes: data.convitesPendentes ?? [],
         convitesRegistrar: data.convitesRegistrar ?? [],
+        partidasConfirmar: data.partidasConfirmar ?? [],
         favoritos: data.favoritos ?? [],
         estatisticas: data.estatisticas ?? {
             totalPartidas: 0,

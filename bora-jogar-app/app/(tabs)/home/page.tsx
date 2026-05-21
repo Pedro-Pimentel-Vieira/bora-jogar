@@ -8,6 +8,7 @@ import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
 import ConviteParaRegistrar from "@/components/home/conviteParaRegistrar";
+import ConfirmarRegistro from "@/components/home/confirmarRegistro";
 import { router } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
@@ -94,6 +95,7 @@ export default function TelaInicial() {
 
 
     const convitesParaRegistrar = team?.convitesRegistrar ?? [];
+    const partidasParaConfirmar = team?.partidasConfirmar ?? [];
 
     const ultimosJogos = [
     ...(team?.ultimasPartidasCasa ?? []),
@@ -188,6 +190,24 @@ export default function TelaInicial() {
                         <Text className='text-color-body font-urbanist font-bold text-xl'>Últimos jogos</Text>
 
                         <View className="mt-4 gap-4">
+                            {partidasParaConfirmar.map((partida) => {
+                              const adversario = partida.ID_time_um === team?.ID_time ? partida.time_dois : partida.time_um;
+                              const golsMeuTime = partida.ID_time_um === team?.ID_time ? partida.gols_time_um : partida.gols_time_dois;
+                              const golsAdversario = partida.ID_time_um === team?.ID_time ? partida.gols_time_dois : partida.gols_time_um;
+                              return (
+                                <ConfirmarRegistro
+                                  key={partida.ID_partida}
+                                  ID_partida={partida.ID_partida}
+                                  DT_partida={partida.convite?.DT_partida ?? null}
+                                  nomeTime1={team?.NM_time ?? ""}
+                                  nomeTime2={adversario.NM_time}
+                                  fotoTime1={team?.anexo?.public_url ?? null}
+                                  fotoTime2={adversario.Anexo?.public_url ?? null}
+                                  golsTime1={golsMeuTime}
+                                  golsTime2={golsAdversario}
+                                />
+                              );
+                            })}
                             {convitesParaRegistrar.map((convite, index) => (
                               <ConviteParaRegistrar
                                 key={convite.ID_convite ?? index}
@@ -197,7 +217,6 @@ export default function TelaInicial() {
                                 nomeTime2={convite.adversario.NM_time}
                                 fotoTime1={team?.anexo?.public_url ?? null}
                                 fotoTime2={convite.adversario.foto}
-                                participantes={team?.totalJogadores ?? 0}
                               />
                             ))}
                             {ultimosJogos.length > 0 ? (

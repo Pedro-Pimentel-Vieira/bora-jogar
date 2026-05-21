@@ -9,7 +9,6 @@ interface ConviteParaRegistrarProps {
   readonly nomeTime2: string;
   readonly fotoTime1?: string | null;
   readonly fotoTime2?: string | null;
-  readonly participantes: number;
 }
 
 function EscudoTime({ nome, foto }: { readonly nome: string; readonly foto?: string | null }) {
@@ -38,14 +37,13 @@ export default function ConviteParaRegistrar({
   nomeTime2,
   fotoTime1,
   fotoTime2,
-  participantes,
 }: ConviteParaRegistrarProps) {
   const date = new Date(DT_partida);
   const optionsDate: Intl.DateTimeFormatOptions = { day: "2-digit", month: "short" };
   const formattedDate = date.toLocaleDateString("pt-BR", optionsDate).replace(".", "").toLowerCase();
   const optionsTime: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit", hour12: false };
   const startTimeStr = date.toLocaleTimeString("pt-BR", optionsTime);
-  const resultadoData = `${formattedDate} · ${startTimeStr} · ${participantes} participantes`;
+  const resultadoData = `${formattedDate} · ${startTimeStr}`;
 
   return (
     <View style={{ backgroundColor: "#25C552", borderRadius: 12, overflow: "hidden" }}>
