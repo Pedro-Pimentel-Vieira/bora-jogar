@@ -29,16 +29,18 @@ interface MatchesProps {
   readonly indexAtual: number;
   readonly onLike: () => void;
   readonly onDislike: () => void;
+  readonly onSwipeStateChange?: (isSwiping: boolean) => void;
 }
 
 const { width } = Dimensions.get("window");
-const SWIPE_THRESHOLD = width * 0.25;
+const SWIPE_THRESHOLD = width * 0.15;
 
 export default function Matches({
   times,
   indexAtual,
   onLike,
   onDislike,
+  onSwipeStateChange,
 }: MatchesProps) {
   const timeAtual = times[indexAtual];
   const pan = useRef(new Animated.ValueXY()).current;
@@ -65,7 +67,9 @@ export default function Matches({
     Animated.spring(pan, {
       toValue: { x: 0, y: 0 },
       useNativeDriver: false,
-    }).start();
+    }).start(() => {
+      onSwipeStateChange?.(false);
+    });
   };
 
   const swipeRight = () => {
@@ -75,6 +79,7 @@ export default function Matches({
       useNativeDriver: false,
     }).start(() => {
       pan.setValue({ x: 0, y: 0 });
+      onSwipeStateChange?.(false);
       onLike();
     });
   };
@@ -86,6 +91,7 @@ export default function Matches({
       useNativeDriver: false,
     }).start(() => {
       pan.setValue({ x: 0, y: 0 });
+      onSwipeStateChange?.(false);
       onDislike();
     });
   };
@@ -94,10 +100,20 @@ export default function Matches({
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) => {
-          return Math.abs(gesture.dx) > 10 || Math.abs(gesture.dy) > 10;
+          return (
+            Math.abs(gesture.dx) > 8 &&
+            Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.2
+          );
+        },
+        onPanResponderGrant: () => {
+          onSwipeStateChange?.(true);
         },
         onPanResponderMove: (_, gesture) => {
-          pan.setValue({ x: gesture.dx, y: gesture.dy * 0.15 });
+          pan.setValue({ x: gesture.dx, y: gesture.dy * 0.08 });
+        },
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderTerminate: () => {
+          resetPosition();
         },
         onPanResponderRelease: (_, gesture) => {
           if (gesture.dx > SWIPE_THRESHOLD) {
@@ -109,12 +125,12 @@ export default function Matches({
           }
         },
       }),
-    [pan]
+    [onSwipeStateChange, pan]
   );
 
   if (!timeAtual) {
     return (
-      <View className="px-4">
+      <View className="">
         <View className="w-full flex-row justify-between items-center">
           <Text className="text-color-body font-urbanist font-bold text-xl">
             Encontrar adversários

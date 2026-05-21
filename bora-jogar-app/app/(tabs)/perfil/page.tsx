@@ -13,11 +13,14 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
+import { useFocusEffect } from "expo-router";
+import { useQuery } from "@tanstack/react-query";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
+import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
 const ImagemExcluirConta = require("../../../assets/images/Forgot password-bro 1.png");
@@ -39,14 +42,7 @@ function formatarMoeda(valor: number) {
 export default function PainelDoTime() {
   const { user, signOut } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
-
-  const [resumo, setResumo] = useState<TransacaoResumo | null>(null);
-  const [loadingResumo, setLoadingResumo] = useState(false);
-  const [erroResumo, setErroResumo] = useState(false);
-
-  const [jogadores, setJogadores] = useState<JogadorData[]>([]);
-  const [loadingJogadores, setLoadingJogadores] = useState(false);
-  const [erroJogadores, setErroJogadores] = useState(false);
+  const { brandColor } = useTheme();
 
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -81,6 +77,16 @@ export default function PainelDoTime() {
     }
   }
 
+  async function sairDaConta() {
+    try {
+      await signOut();
+      router.replace("/");
+    } catch (error) {
+      console.log("Erro ao sair da conta:", error);
+      Alert.alert("Erro", "Não foi possível sair da conta.");
+    }
+  }
+
   const idTime = team?.ID_time;
   const cidade = team?.cidade ?? null;
   const estado = team?.estado ?? null;
@@ -89,6 +95,36 @@ export default function PainelDoTime() {
       ? `${cidade}, ${estado}`
       : (cidade ?? estado ?? null);
   const telefone = team?.telefone ?? null;
+
+  const {
+    data: resumo,
+    isLoading: loadingResumo,
+    isError: erroResumo,
+    refetch: refetchResumo,
+  } = useQuery({
+    queryKey: ["perfil-resumo", idTime],
+    queryFn: async () => {
+      const response = await api.get<TransacaoResumo>(`/transacao/resumo/${idTime}`);
+      return response.data;
+    },
+    enabled: !!idTime,
+    staleTime: 1000 * 60 * 5,
+  });
+
+  const {
+    data: jogadores = [],
+    isLoading: loadingJogadores,
+    isError: erroJogadores,
+    refetch: refetchJogadores,
+  } = useQuery({
+    queryKey: ["perfil-jogadores", idTime],
+    queryFn: async () => {
+      const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
+      return response.data || [];
+    },
+    enabled: !!idTime,
+    staleTime: 1000 * 60 * 5,
+  });
 
   useEffect(() => {
     if (user?.ID_usuario && !team) {
@@ -103,40 +139,21 @@ export default function PainelDoTime() {
       fetchTeamResumo(user.ID_usuario);
     }
 
-    async function recarregarDados() {
-      if (!idTime) return;
-      
-      // Buscar resumo financeiro
-      try {
-        setLoadingResumo(true);
-        setErroResumo(false);
-        const response = await api.get<TransacaoResumo>(`/transacao/resumo/${idTime}`);
-        setResumo(response.data);
-      } catch (error) {
-        console.log("Erro ao buscar resumo financeiro:", error);
-        setErroResumo(true);
-        setResumo(null);
-      } finally {
-        setLoadingResumo(false);
-      }
-
-      // Buscar jogadores
-      try {
-        setLoadingJogadores(true);
-        setErroJogadores(false);
-        const response = await api.get<JogadorData[]>(`/time/jogadores/${idTime}`);
-        setJogadores(response.data || []);
-      } catch (error) {
-        console.log("Erro ao buscar jogadores:", error);
-        setErroJogadores(true);
-        setJogadores([]);
-      } finally {
-        setLoadingJogadores(false);
-      }
-    }
-
-    recarregarDados();
+    refetchResumo();
+    refetchJogadores();
   }, [user?.ID_usuario, idTime, params.refresh]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user?.ID_usuario) {
+        fetchTeamResumo(user.ID_usuario);
+      }
+      if (idTime) {
+        void refetchResumo();
+        void refetchJogadores();
+      }
+    }, [user?.ID_usuario, idTime, fetchTeamResumo, refetchResumo, refetchJogadores])
+  );
 
   if (loadingTeam) {
     return (
@@ -148,7 +165,7 @@ export default function PainelDoTime() {
           alignItems: "center",
         }}
       >
-        <ActivityIndicator size="large" color="#25C552" />
+        <ActivityIndicator size="large" color={brandColor} />
       </View>
     );
   }
@@ -192,7 +209,7 @@ export default function PainelDoTime() {
                   height: 104,
                   borderRadius: 52,
                   borderWidth: 2,
-                  borderColor: "#25C552",
+                  borderColor: brandColor,
                 }}
                 resizeMode="cover"
               />
@@ -206,7 +223,7 @@ export default function PainelDoTime() {
                   alignItems: "center",
                   justifyContent: "center",
                   borderWidth: 2,
-                  borderColor: "#25C552",
+                  borderColor: brandColor,
                 }}
               >
                 <FontAwesome name="soccer-ball-o" size={48} color="#EDEDED" />
@@ -218,14 +235,14 @@ export default function PainelDoTime() {
             </Text>
 
             <View className="flex-row items-center mt-3 gap-1.5">
-              <MapPin size={16} color="#25C552" />
+              <MapPin size={16} color={brandColor} />
               <Text className="text-gray-3 font-urbanist text-sm">
                 {localizacao ?? "Localização não informada"}
               </Text>
             </View>
 
             <View className="flex-row items-center mt-1.5 gap-1.5">
-              <Phone size={16} color="#25C552" />
+              <Phone size={16} color={brandColor} />
               <Text className="text-gray-3 font-urbanist text-sm">
                 {telefone ?? "Telefone não informado"}
               </Text>
@@ -233,7 +250,11 @@ export default function PainelDoTime() {
           </View>
 
           {/* 3. Card de Saldo Atual */}
-          <View
+          <TouchableOpacity
+            activeOpacity={0.9}
+            onPress={() => router.push("/(tabs)/Financas/page")}
+            accessibilityRole="button"
+            accessibilityLabel="Abrir finanças do time"
             className="rounded-2xl mb-8 overflow-hidden"
             style={{
               borderWidth: 1,
@@ -322,7 +343,7 @@ export default function PainelDoTime() {
                 </View>
               </View>
             )}
-          </View>
+          </TouchableOpacity>
 
           {/* 4. Seção Estatísticas */}
           <View className="mb-8">
@@ -342,7 +363,7 @@ export default function PainelDoTime() {
 
             {loadingJogadores ? (
               <View className="items-center py-6">
-                <ActivityIndicator size="small" color="#25C552" />
+                <ActivityIndicator size="small" color={brandColor} />
               </View>
             ) : erroJogadores ? (
               <Text className="text-color-body font-urbanist text-sm">
@@ -435,6 +456,15 @@ export default function PainelDoTime() {
               destrutivo
               onPress={() => { fecharMenu(); setModalExcluirVisivel(true); }}
             />
+            <SeparadorMenu />
+            <ItemMenu
+              label="Sair da conta"
+              onPress={() =>
+                navegarComMenu(() => {
+                  void sairDaConta();
+                })
+              }
+            />
           </View>
         </Pressable>
       </Modal>
@@ -504,7 +534,7 @@ export default function PainelDoTime() {
                     disabled={excluindoConta}
                     style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
                   >
-                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                    <Text style={{ color: brandColor, fontSize: 15, fontWeight: "600" }}>
                       Cancelar
                     </Text>
                   </TouchableOpacity>
@@ -520,7 +550,7 @@ export default function PainelDoTime() {
                     disabled={excluindoConta}
                     style={{ flex: 1, alignItems: "center", paddingVertical: 14 }}
                   >
-                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>
+                    <Text style={{ color: brandColor, fontSize: 15, fontWeight: "600" }}>
                       {excluindoConta ? "Excluindo..." : "Prosseguir"}
                     </Text>
                   </TouchableOpacity>

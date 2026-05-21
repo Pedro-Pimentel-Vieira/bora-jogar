@@ -4,12 +4,14 @@ import { Entypo, MaterialIcons } from "@expo/vector-icons";
 import { router, usePathname } from "expo-router";
 import { Search } from "lucide-react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useTheme } from "@/context/themeContext";
 
 export default function HomeBottomBar() {
   const insets = useSafeAreaInsets();
   const pathname = usePathname();
+  const { brandColor } = useTheme();
 
-  const activeColor = "#25C552";
+  const activeColor = brandColor;
   const inactiveColor = "#A0A0A0";
 
   function getColor(route: string) {

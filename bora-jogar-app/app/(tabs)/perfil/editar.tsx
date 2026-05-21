@@ -337,10 +337,7 @@ export default function EditarPerfil() {
                 }
 
                 setImagemTemporaria(null);
-
-                Alert.alert("Sucesso", "Perfil atualizado com sucesso!", [
-                  { text: "OK", onPress: voltarParaPerfil },
-                ]);
+                voltarParaPerfil();
               } catch (error: any) {
                 console.log(
                   "Erro ao atualizar perfil:",
@@ -478,7 +475,7 @@ export default function EditarPerfil() {
                 <Botao
                   texto="Cancelar"
                   variant="secondary"
-                  estaSubmetendo={salvando}
+                  estaSubmetendo={false}
                   onPress={descartarAlteracoes}
                 />
               </View>

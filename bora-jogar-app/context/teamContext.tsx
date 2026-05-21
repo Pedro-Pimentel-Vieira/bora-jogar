@@ -2,11 +2,15 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from "react";
+import axios from "axios";
 import api from "@/services/axios";
+import { useAuth } from "@/context/authContext";
 
 interface Anexo {
   id: number;
@@ -130,6 +134,11 @@ interface TeamResponse {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  raio?: number | null;
+  coordenadas?: {
+    latitude: number;
+    longitude: number;
+  } | null;
   totalJogadores?: number;
   cidade?: string | null;
   estado?: string | null;
@@ -161,6 +170,11 @@ interface TeamData {
   ID_time: number;
   NM_time: string;
   anexo?: Anexo | null;
+  raio?: number;
+  coordenadas?: {
+    latitude: number;
+    longitude: number;
+  } | null;
   totalJogadores?: number;
   cidade?: string | null;
   estado?: string | null;
@@ -184,6 +198,7 @@ interface TeamContextData {
   team: TeamData | null;
   loading: boolean;
   fetchTeamResumo: (idUsuario: number) => Promise<void>;
+  updateTeamRaio: (raio: number) => void;
   clearTeamData: () => void;
 }
 
@@ -194,18 +209,37 @@ export function TeamProvider({
 }: {
   readonly children: ReactNode;
 }) {
+  const { token, user, loading: authLoading } = useAuth();
   const [team, setTeam] = useState<TeamData | null>(null);
   const [loading, setLoading] = useState(false);
+  const teamRef = useRef<TeamData | null>(null);
+
+  useEffect(() => {
+    teamRef.current = team;
+  }, [team]);
+
+  useEffect(() => {
+    if (!token) {
+      setTeam(null);
+      setLoading(false);
+    }
+  }, [token]);
 
   const fetchTeamResumo = useCallback(async (idUsuario: number) => {
+    const hasCachedTeam = !!teamRef.current;
+
     try {
-      setLoading(true);
+      if (!hasCachedTeam) {
+        setLoading(true);
+      }
 
       const response = await api.get(`/time/usuario/${idUsuario}/resumo`);
       const data = response.data as TeamResponse;
 
       if (!data) {
-        setTeam(null);
+        if (!hasCachedTeam) {
+          setTeam(null);
+        }
         return;
       }
 
@@ -255,6 +289,8 @@ export function TeamProvider({
         ID_time: data.ID_time,
         NM_time: data.NM_time,
         anexo: data.anexo ?? null,
+        raio: data.raio ?? 10,
+        coordenadas: data.coordenadas ?? null,
         totalJogadores: data.totalJogadores ?? 0,
         cidade: data.cidade ?? null,
         estado: data.estado ?? null,
@@ -279,14 +315,45 @@ export function TeamProvider({
         },
       });
     } catch (error) {
-      console.log("Erro ao buscar resumo do time:", error);
-      setTeam(null);
+      if (axios.isAxiosError(error)) {
+        console.log("Erro ao buscar resumo do time:", {
+          status: error.response?.status,
+          data: error.response?.data,
+          message: error.message,
+        });
+      } else {
+        console.log("Erro ao buscar resumo do time:", error);
+      }
+      if (!hasCachedTeam) {
+        setTeam(null);
+      }
     } finally {
-      setLoading(false);
+      if (!hasCachedTeam) {
+        setLoading(false);
+      }
     }
   }, []);
 
+  useEffect(() => {
+    if (authLoading || !token || !user?.ID_usuario) {
+      return;
+    }
+
+    void fetchTeamResumo(Number(user.ID_usuario));
+  }, [authLoading, token, user?.ID_usuario, fetchTeamResumo]);
+
   // Na função de logout, chamar essa função: clearTeamData();
+  const updateTeamRaio = useCallback((raio: number) => {
+    setTeam((atual) => {
+      if (!atual) return atual;
+
+      return {
+        ...atual,
+        raio,
+      };
+    });
+  }, []);
+
   const clearTeamData = useCallback(() => {
     setTeam(null);
   }, []);
@@ -296,9 +363,10 @@ export function TeamProvider({
       team,
       loading,
       fetchTeamResumo,
+      updateTeamRaio,
       clearTeamData,
     }),
-    [team, loading, fetchTeamResumo, clearTeamData]
+    [team, loading, fetchTeamResumo, updateTeamRaio, clearTeamData]
   );
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

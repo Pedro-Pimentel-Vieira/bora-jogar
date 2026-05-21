@@ -2,13 +2,18 @@ import * as Notifications from "expo-notifications";
 import * as Device from "expo-device";
 import { jwtDecode } from "jwt-decode";
 import { Stack } from "expo-router";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import '../global.css';
 import React, { useEffect, useState } from "react";
-import { StatusBar, Platform } from "react-native";
+import { StatusBar, Platform, View } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { vars } from "nativewind";
 import AuthContextProvider, { useAuth } from "@/context/authContext";
 import api from "@/services/axios";
 import { TeamProvider } from "@/context/teamContext";
+import { ThemeProvider } from "@/context/themeContext";
+
+const queryClient = new QueryClient();
 
 // Configura como as notificações serão exibidas no app
 Notifications.setNotificationHandler({
@@ -37,7 +42,11 @@ function NotificationRegistrar() {
       let userId: string | null = null;
       try {
         const decoded: any = jwtDecode(token);
-        userId = decoded?.id ? String(decoded.id) : null;
+        userId = decoded?.ID_usuario
+          ? String(decoded.ID_usuario)
+          : decoded?.id
+            ? String(decoded.id)
+            : null;
       } catch (e) {
         console.error("Erro ao decodificar token:", e);
         return;
@@ -117,14 +126,20 @@ function NotificationRegistrar() {
   return null;
 }
 
-export default function RootLayout() {
+function AppWithTheme() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-      <AuthContextProvider>
+    <View
+      style={[
+        { flex: 1 },
+        vars({ "--color-brand-primary": "#25C552" }),
+      ]}
+    >
+      <QueryClientProvider client={queryClient}>
         <TeamProvider>
           <Stack
             screenOptions={{
               headerShown: false,
+              animation: "none",
               contentStyle: { backgroundColor: "#333333" },
               navigationBarColor: "#333333",
             }}
@@ -135,6 +150,18 @@ export default function RootLayout() {
             barStyle="light-content"
           />
         </TeamProvider>
+      </QueryClientProvider>
+    </View>
+  );
+}
+
+export default function RootLayout() {
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <AuthContextProvider>
+        <ThemeProvider>
+          <AppWithTheme />
+        </ThemeProvider>
         <NotificationRegistrar />
       </AuthContextProvider>
     </GestureHandlerRootView>
