@@ -382,7 +382,7 @@ export default function PainelDoTime() {
             )}
 
             <TouchableOpacity
-              onPress={() => router.push("/(tabs)/perfil/adicionarJogador")}
+              onPress={() => router.push("/(tabs)/perfil/buscarJogador" as any)}
               activeOpacity={0.7}
               accessibilityRole="button"
               className="mt-5 w-full h-12 items-center justify-center border border-brand-primary"
@@ -434,7 +434,7 @@ export default function PainelDoTime() {
               label="Adicionar jogadores"
               onPress={() =>
                 navegarComMenu(() =>
-                  router.push("/(tabs)/perfil/adicionarJogador")
+                  router.push("/(tabs)/perfil/buscarJogador" as any)
                 )
               }
             />

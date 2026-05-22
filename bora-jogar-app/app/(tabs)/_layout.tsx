@@ -74,6 +74,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="perfil/buscarJogador"
+          options={{
+            title: "Buscar jogador",
+            href: null,
+          }}
+        />
+        <Tabs.Screen
           name="notificacoes/page"
           options={{
             title: "Notificações",
