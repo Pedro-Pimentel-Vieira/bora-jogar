@@ -164,6 +164,20 @@ export default function TabLayout() {
             href: null,
           }}
         />
+        <Tabs.Screen
+          name="buscar_convidado/index"
+          options={{
+            title: "Buscar Convidado",
+            href: null,
+          }}
+        />
+        <Tabs.Screen
+          name="buscar_convidado/novo_jogador"
+          options={{
+            title: "Novo Jogador Convidado",
+            href: null,
+          }}
+        />
       </Tabs>
   );
 }

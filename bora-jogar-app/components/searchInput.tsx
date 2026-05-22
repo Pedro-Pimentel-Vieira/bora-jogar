@@ -5,11 +5,13 @@ import { useTheme } from "@/context/themeContext";
 interface SearchInputProps {
   value: string;
   onChangeText: (text: string) => void;
+  placeholder?: string;
 }
 
 export default function SearchInput({
   value,
   onChangeText,
+  placeholder = "Digite o nome do time",
 }: SearchInputProps) {
   const { brandColor } = useTheme();
 
@@ -18,7 +20,7 @@ export default function SearchInput({
       <View className="w-full bg-[#4F4F4F] rounded-xl px-4 py-2 flex-row items-center">
         <TextInput
           className="flex-1 py-3 text-color-body font-urbanist outline-none"
-          placeholder="Digite o nome do time"
+          placeholder={placeholder}
           placeholderTextColor="#EDEDED"
           value={value}
           onChangeText={onChangeText}

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   ScrollView,
@@ -61,7 +61,21 @@ interface JogadorStats {
 }
 
 export default function RegistrarPartida() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const {
+    id,
+    convidadoId,
+    convidadoNome,
+    convidadoSobrenome,
+    convidadoPosicao,
+    convidadoFoto,
+  } = useLocalSearchParams<{
+    id: string;
+    convidadoId?: string;
+    convidadoNome?: string;
+    convidadoSobrenome?: string;
+    convidadoPosicao?: string;
+    convidadoFoto?: string;
+  }>();
   const { team } = useTeam();
   const [carregando, setCarregando] = useState(true);
   const [jogadores, setJogadores] = useState<Jogador[]>([]);
@@ -69,8 +83,36 @@ export default function RegistrarPartida() {
   const [golsMeuTime, setGolsMeuTime] = useState("");
   const [golsAdversario, setGolsAdversario] = useState("");
   const [jogouIds, setJogouIds] = useState<Set<number>>(new Set());
+  const [convidadoIds, setConvidadoIds] = useState<Set<number>>(new Set());
   const [gols, setGols] = useState<GolInfo[]>([]);
   const [statsMap, setStatsMap] = useState<Record<number, JogadorStats>>({});
+
+  const convidadoProcessado = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!convidadoId || convidadoId === convidadoProcessado.current) return;
+    convidadoProcessado.current = convidadoId;
+    const novoId = Number(convidadoId);
+    setJogadores((prev) => {
+      if (prev.some((j) => j.ID_jogador === novoId)) return prev;
+      return [
+        ...prev,
+        {
+          ID_jogador: novoId,
+          NM_jogador: convidadoNome ?? "Convidado",
+          sobrenome: convidadoSobrenome ?? "",
+          posicao: convidadoPosicao || null,
+          foto: convidadoFoto || null,
+        },
+      ];
+    });
+    setJogouIds((prev) => new Set([...prev, novoId]));
+    setConvidadoIds((prev) => new Set([...prev, novoId]));
+    setStatsMap((prev) => ({
+      ...prev,
+      [novoId]: { defesas: 0, finalizacoes: 0, cartoesAmarelos: 0, cartaoVermelho: false },
+    }));
+  }, [convidadoId]);
 
   // popup gol
   const [golPopupIndex, setGolPopupIndex] = useState<number | null>(null);
@@ -262,6 +304,7 @@ export default function RegistrarPartida() {
         ...Array.from(jogouIds).map((jogadorId) =>
           api.post(`/partida/${idPartida}/jogador`, {
             ID_jogador: jogadorId,
+            ID_time: team!.ID_time,
             substituido: false,
             finalizacoes: statsMap[jogadorId]?.finalizacoes ?? 0,
           })
@@ -393,6 +436,7 @@ export default function RegistrarPartida() {
           ) : (
             jogadores.map((jogador) => {
               const jogou = jogouIds.has(jogador.ID_jogador);
+              const eConvidado = convidadoIds.has(jogador.ID_jogador);
               const s = statsMap[jogador.ID_jogador];
               const golsJ = gols.filter((g) => !g.golContra && g.autorId === jogador.ID_jogador).length;
               const assistJ = gols.filter((g) => !g.golContra && g.assistenteId === jogador.ID_jogador).length;
@@ -413,9 +457,16 @@ export default function RegistrarPartida() {
                       </View>
                     )}
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: "#EDEDED", fontSize: 15, fontWeight: "600" }}>
-                        {jogador.NM_jogador} {jogador.sobrenome}
-                      </Text>
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
+                        <Text style={{ color: "#EDEDED", fontSize: 15, fontWeight: "600" }}>
+                          {jogador.NM_jogador} {jogador.sobrenome}
+                        </Text>
+                        {eConvidado && (
+                          <View style={{ backgroundColor: "#1A3A2A", borderRadius: 4, paddingHorizontal: 5, paddingVertical: 2 }}>
+                            <Text style={{ color: "#25C552", fontSize: 10, fontWeight: "700" }}>CONVIDADO</Text>
+                          </View>
+                        )}
+                      </View>
                       <Text style={{ color: "#AAAAAA", fontSize: 13 }}>{jogador.posicao ?? "Sem posição"}</Text>
                     </View>
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginRight: 4 }}>
@@ -458,7 +509,15 @@ export default function RegistrarPartida() {
             })
           )}
 
-          <TouchableOpacity style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 12, marginBottom: 4, paddingVertical: 12, borderWidth: 1, borderColor: "#444444", borderRadius: 8, gap: 8 }}>
+          <TouchableOpacity
+            onPress={() =>
+              router.push({
+                pathname: "/(tabs)/buscar_convidado" as any,
+                params: { from: "registrar", matchId: id },
+              })
+            }
+            style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 12, marginBottom: 4, paddingVertical: 12, borderWidth: 1, borderColor: "#444444", borderRadius: 8, gap: 8 }}
+          >
             <MaterialCommunityIcons name="account-plus-outline" size={20} color="#25C552" />
             <Text style={{ color: "#25C552", fontSize: 14, fontWeight: "600" }}>Adicionar convidado</Text>
           </TouchableOpacity>

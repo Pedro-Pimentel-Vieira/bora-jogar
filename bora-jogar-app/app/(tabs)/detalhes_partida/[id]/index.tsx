@@ -107,7 +107,9 @@ export default function DetalhesPartida() {
   const assistenteIds = new Set<number>();
   if (partida?.gols) {
     for (const gol of partida.gols) {
-      golsPorJogador[gol.goleador.ID_jogador] = (golsPorJogador[gol.goleador.ID_jogador] ?? 0) + 1;
+      if (gol.goleador) {
+        golsPorJogador[gol.goleador.ID_jogador] = (golsPorJogador[gol.goleador.ID_jogador] ?? 0) + 1;
+      }
       if (gol.assistente) assistenteIds.add(gol.assistente.ID_jogador);
     }
   }
