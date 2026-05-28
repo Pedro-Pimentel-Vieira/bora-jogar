@@ -25,6 +25,7 @@ interface Jogador {
   posicao: string | null;
   foto: string | null;
   finalizacoes: number;
+  defesas: number;
   cartoes: { tipo: string; tempo: string | null }[];
 }
 
@@ -366,6 +367,7 @@ export default function DetalhesPartida() {
         jogador={jogadorPopup}
         gols={jogadorPopup ? (golsPorJogador[jogadorPopup.ID_jogador] ?? 0) : 0}
         assistencias={jogadorPopup && assistenteIds.has(jogadorPopup.ID_jogador) ? 1 : 0}
+        defesas={jogadorPopup?.defesas ?? 0}
         finalizacoes={jogadorPopup?.finalizacoes ?? 0}
       />
     </SafeAreaView>
