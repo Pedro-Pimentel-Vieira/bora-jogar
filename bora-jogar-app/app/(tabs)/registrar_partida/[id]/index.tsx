@@ -300,23 +300,51 @@ export default function RegistrarPartida() {
 
       const idPartida = (partidaRes.data as any).ID_partida;
 
-      await Promise.all([
-        ...Array.from(jogouIds).map((jogadorId) =>
-          api.post(`/partida/${idPartida}/jogador`, {
+      for (const jogadorId of Array.from(jogouIds)) {
+        await api.post(`/partida/${idPartida}/jogador`, {
+          ID_jogador: jogadorId,
+          ID_time: team!.ID_time,
+          substituido: false,
+          finalizacoes: statsMap[jogadorId]?.finalizacoes ?? 0,
+        });
+      }
+
+      for (const gol of gols) {
+        await api.post(`/partida/${idPartida}/gol`, {
+          tipo: gol.golContra ? "contra" : "normal",
+          ...(gol.autorId != null && { ID_goleador: gol.autorId }),
+          ...(gol.assistenteId != null && { ID_assistente: gol.assistenteId }),
+        });
+      }
+
+      for (const jogadorId of Array.from(jogouIds)) {
+        const defesas = statsMap[jogadorId]?.defesas ?? 0;
+        if (defesas > 0) {
+          await api.post(`/partida/${idPartida}/defesa`, {
+            ID_goleiro: jogadorId,
+            quantidade: defesas,
+          });
+        }
+      }
+
+      for (const jogadorId of Array.from(jogouIds)) {
+        const stats = statsMap[jogadorId];
+
+        const qtdAmarelos = stats?.cartoesAmarelos ?? 0;
+        for (let i = 0; i < qtdAmarelos; i++) {
+          await api.post(`/partida/${idPartida}/cartao`, {
             ID_jogador: jogadorId,
-            ID_time: team!.ID_time,
-            substituido: false,
-            finalizacoes: statsMap[jogadorId]?.finalizacoes ?? 0,
-          })
-        ),
-        ...gols.map((gol) =>
-          api.post(`/partida/${idPartida}/gol`, {
-            tipo: gol.golContra ? "contra" : "normal",
-            ...(gol.autorId != null && { ID_goleador: gol.autorId }),
-            ...(gol.assistenteId != null && { ID_assistente: gol.assistenteId }),
-          })
-        ),
-      ]);
+            tipo: "amarelo",
+          });
+        }
+
+        if (stats?.cartaoVermelho) {
+          await api.post(`/partida/${idPartida}/cartao`, {
+            ID_jogador: jogadorId,
+            tipo: "vermelho",
+          });
+        }
+      }
 
       router.back();
     } catch {

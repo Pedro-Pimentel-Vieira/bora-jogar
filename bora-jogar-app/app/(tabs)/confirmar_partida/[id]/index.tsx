@@ -349,6 +349,35 @@ export default function ConfirmarPartida() {
         ),
       ]);
 
+      for (const jogadorId of Array.from(jogouIds)) {
+        const defesas = statsMap[jogadorId]?.defesas ?? 0;
+        if (defesas > 0) {
+          await api.post(`/partida/${idPartida}/defesa`, {
+            ID_goleiro: jogadorId,
+            quantidade: defesas,
+          });
+        }
+      }
+
+      for (const jogadorId of Array.from(jogouIds)) {
+        const stats = statsMap[jogadorId];
+
+        const qtdAmarelos = stats?.cartoesAmarelos ?? 0;
+        for (let i = 0; i < qtdAmarelos; i++) {
+          await api.post(`/partida/${idPartida}/cartao`, {
+            ID_jogador: jogadorId,
+            tipo: "amarelo",
+          });
+        }
+
+        if (stats?.cartaoVermelho) {
+          await api.post(`/partida/${idPartida}/cartao`, {
+            ID_jogador: jogadorId,
+            tipo: "vermelho",
+          });
+        }
+      }
+
       // Update partida score + confirmation status
       const euSouTimeUm = partidaInfo?.euSouTimeUm ?? true;
       const novoGolsTimeUm = euSouTimeUm ? currentMeu : currentAdv;
