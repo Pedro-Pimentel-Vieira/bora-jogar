@@ -19,6 +19,8 @@ import { SportShoe, RectangleVertical } from "lucide-react-native";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
 import Header from "@/components/header";
+import { Audio } from "expo-av";
+import * as FileSystem from "expo-file-system/legacy";
 
 interface Jogador {
   ID_jogador: number;
@@ -58,6 +60,17 @@ interface JogadorStats {
   finalizacoes: number;
   cartoesAmarelos: number;
   cartaoVermelho: boolean;
+}
+interface EventoIA {
+  tipo: string;
+  ID_jogador_principal?: number | null;
+  NM_jogador_principal?: string | null;
+  sobrenome_principal?: string | null;
+  ID_jogador_secundario?: number | null;
+  NM_jogador_secundario?: string | null;
+  sobrenome_secundario?: string | null;
+  minuto?: number | null;
+  quantidade?: number | null;
 }
 
 export default function RegistrarPartida() {
@@ -131,6 +144,12 @@ export default function RegistrarPartida() {
   const [popupFinalizacoes, setPopupFinalizacoes] = useState(0);
   const [popupCartoesAmarelos, setPopupCartoesAmarelos] = useState(0);
   const [popupCartaoVermelho, setPopupCartaoVermelho] = useState(false);
+  const [gravando, setGravando] = useState(false);
+  const [carregandoIA, setCarregandoIA] = useState(false);
+  const [iaModalVisivel, setIaModalVisivel] = useState(false);
+  const [eventosIA, setEventosIA] = useState<EventoIA[]>([]);
+  const [transcricaoIA, setTranscricaoIA] = useState("");
+  const recordingRef = useRef<Audio.Recording | null>(null);
 
   useEffect(() => {
     if (!team || !id) return;
@@ -367,6 +386,117 @@ export default function RegistrarPartida() {
     }
   }
 
+  async function toggleGravacao() {
+    if (!gravando) {
+      try {
+        const { status } = await Audio.requestPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert("Permissão negada", "É necessário permitir o acesso ao microfone para gravar áudio.");
+          return;
+        }
+        await Audio.setAudioModeAsync({ allowsRecordingIOS: true, playsInSilentModeIOS: true });
+        const { recording } = await Audio.Recording.createAsync(
+          Audio.RecordingOptionsPresets.HIGH_QUALITY
+        );
+        recordingRef.current = recording;
+        setGravando(true);
+      } catch {
+        Alert.alert("Erro", "Não foi possível iniciar a gravação. Verifique as permissões de microfone.");
+      }
+    } else {
+      const recording = recordingRef.current;
+      if (!recording) return;
+      try {
+        await recording.stopAndUnloadAsync();
+        const uri = recording.getURI();
+        recordingRef.current = null;
+        setGravando(false);
+        if (uri) await enviarAudioIA(uri);
+      } catch {
+        Alert.alert("Erro", "Não foi possível finalizar a gravação.");
+        recordingRef.current = null;
+        setGravando(false);
+      }
+    }
+  }
+
+  async function enviarAudioIA(uri: string) {
+    setCarregandoIA(true);
+    try {
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: "base64" as any,
+      });
+      const res = await api.post(`/ia/convite/${id}/audio`, {
+        idTime: team!.ID_time,
+        audioBase64: base64,
+        mimeType: "audio/m4a",
+        jogadores: jogadores.map((j) => ({
+          ID_jogador: j.ID_jogador,
+          NM_jogador: j.NM_jogador,
+          sobrenome: j.sobrenome,
+          posicao: j.posicao ?? null,
+        })),
+      });
+      const data = res.data as any;
+      setEventosIA(data.eventos ?? []);
+      setTranscricaoIA(data.transcricao ?? "");
+      setIaModalVisivel(true);
+    } catch (error: any) {
+      console.error("Erro ao processar áudio:", error?.response?.status, error?.response?.data, error?.message);
+      Alert.alert("Erro", "Não foi possível processar o áudio. Tente novamente.");
+    } finally {
+      setCarregandoIA(false);
+    }
+  }
+
+  function aplicarEventosIA(eventos: EventoIA[]) {
+    setIaModalVisivel(false);
+    const golsNovos: GolInfo[] = [];
+    for (const evento of eventos) {
+      if (evento.tipo === "gol") {
+        const autorId = evento.ID_jogador_principal ?? null;
+        const autorJogador = autorId ? jogadores.find((j) => j.ID_jogador === autorId) : null;
+        const assistenteId = evento.ID_jogador_secundario ?? null;
+        const assistenteJogador = assistenteId ? jogadores.find((j) => j.ID_jogador === assistenteId) : null;
+        golsNovos.push({
+          autorId,
+          autorNome: autorJogador ? `${autorJogador.NM_jogador} ${autorJogador.sobrenome}` : null,
+          assistenteId,
+          assistenteNome: assistenteJogador ? `${assistenteJogador.NM_jogador} ${assistenteJogador.sobrenome}` : null,
+          golContra: false,
+        });
+      } else if (evento.tipo === "defesa") {
+        const jogId = evento.ID_jogador_principal;
+        if (jogId != null) {
+          setStatsMap((prev) => {
+            if (!prev[jogId]) return prev;
+            return { ...prev, [jogId]: { ...prev[jogId], defesas: prev[jogId].defesas + (evento.quantidade ?? 1) } };
+          });
+        }
+      } else if (evento.tipo === "cartao_amarelo") {
+        const jogId = evento.ID_jogador_principal;
+        if (jogId != null) {
+          setStatsMap((prev) => {
+            if (!prev[jogId]) return prev;
+            return { ...prev, [jogId]: { ...prev[jogId], cartoesAmarelos: Math.min(2, prev[jogId].cartoesAmarelos + 1) } };
+          });
+        }
+      } else if (evento.tipo === "cartao_vermelho") {
+        const jogId = evento.ID_jogador_principal;
+        if (jogId != null) {
+          setStatsMap((prev) => {
+            if (!prev[jogId]) return prev;
+            return { ...prev, [jogId]: { ...prev[jogId], cartaoVermelho: true } };
+          });
+        }
+      }
+    }
+    if (golsNovos.length > 0) {
+      setGols((prev) => [...prev, ...golsNovos]);
+      setGolsMeuTime((prev) => String((parseInt(prev) || 0) + golsNovos.length));
+    }
+  }
+
   function formatarData(iso: string | null | undefined): string {
     if (!iso) return "—";
     return new Date(iso).toLocaleDateString("pt-BR", { timeZone: "UTC" });
@@ -596,6 +726,22 @@ export default function RegistrarPartida() {
             >
               <Text style={{ color: "#FFFFFF", fontSize: 16, fontWeight: "600" }}>Não ocorreu</Text>
             </TouchableOpacity>
+            {carregandoIA ? (
+              <View style={{ height: 50, borderRadius: 12, backgroundColor: "#444444", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 10 }}>
+                <ActivityIndicator color="#25C552" size="small" />
+                <Text style={{ color: "#AAAAAA", fontSize: 15 }}>Processando...</Text>
+              </View>
+            ) : (
+              <TouchableOpacity
+                onPress={toggleGravacao}
+                style={{ height: 50, borderRadius: 12, borderWidth: 2, borderColor: gravando ? "#FF3B30" : "#25C552", backgroundColor: gravando ? "#3A1A1A" : "transparent", alignItems: "center", justifyContent: "center", flexDirection: "row", gap: 8 }}
+              >
+                <MaterialIcons name="mic" size={22} color={gravando ? "#FF3B30" : "#25C552"} />
+                <Text style={{ color: gravando ? "#FF3B30" : "#25C552", fontSize: 15, fontWeight: "600" }}>
+                  {gravando ? "Parar gravação" : "Registrar por voz"}
+                </Text>
+              </TouchableOpacity>
+            )}
             <TouchableOpacity
               onPress={() => setConfirmarPopupVisivel(true)}
               style={{ height: 50, borderRadius: 12, backgroundColor: "#25C552", alignItems: "center", justifyContent: "center" }}
@@ -844,8 +990,78 @@ export default function RegistrarPartida() {
           </View>
         </View>
       </Modal>
+
+      {/* MODAL IA */}
+      <Modal visible={iaModalVisivel} transparent animationType="fade" onRequestClose={() => setIaModalVisivel(false)}>
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 }}>
+          <View style={{ backgroundColor: "#2A2A2A", borderRadius: 14, overflow: "hidden", maxHeight: "85%" }}>
+            <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+              <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold", marginBottom: 6 }}>Eventos detectados</Text>
+              {transcricaoIA ? (
+                <Text style={{ color: "#AAAAAA", fontSize: 13, fontStyle: "italic" }}>{transcricaoIA}</Text>
+              ) : null}
+            </View>
+            <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
+              {eventosIA.length === 0 ? (
+                <Text style={{ color: "#666666", fontSize: 14, textAlign: "center", paddingVertical: 24 }}>
+                  Nenhum evento detectado.
+                </Text>
+              ) : (
+                eventosIA.map((evento, index) => (
+                  <View key={index} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text style={{ color: "#EDEDED", fontSize: 14, fontWeight: "600" }}>{labelEvento(evento.tipo)}</Text>
+                      {evento.NM_jogador_principal ? (
+                        <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
+                          {evento.NM_jogador_principal} {evento.sobrenome_principal ?? ""}
+                        </Text>
+                      ) : null}
+                      {evento.NM_jogador_secundario ? (
+                        <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
+                          Assistência: {evento.NM_jogador_secundario} {evento.sobrenome_secundario ?? ""}
+                        </Text>
+                      ) : null}
+                      {evento.minuto != null ? (
+                        <Text style={{ color: "#666666", fontSize: 12 }}>{evento.minuto}'</Text>
+                      ) : null}
+                    </View>
+                    <TouchableOpacity
+                      onPress={() => setEventosIA((prev) => prev.filter((_, i) => i !== index))}
+                      style={{ padding: 8 }}
+                    >
+                      <Text style={{ color: "#FF3B30", fontSize: 20, fontWeight: "bold" }}>×</Text>
+                    </TouchableOpacity>
+                  </View>
+                ))
+              )}
+              <View style={{ height: 8 }} />
+            </ScrollView>
+            <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "#3A3A3A" }}>
+              <TouchableOpacity onPress={() => setIaModalVisivel(false)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
+              </TouchableOpacity>
+              <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
+              <TouchableOpacity onPress={() => aplicarEventosIA(eventosIA)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
+                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Aplicar</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
+}
+
+function labelEvento(tipo: string): string {
+  switch (tipo) {
+    case "gol": return "⚽ Gol";
+    case "defesa": return "🧤 Defesa";
+    case "cartao_amarelo": return "🟨 Cartão Amarelo";
+    case "cartao_vermelho": return "🟥 Cartão Vermelho";
+    case "assistencia": return "👟 Assistência";
+    case "substituicao": return "🔄 Substituição";
+    default: return tipo;
+  }
 }
 
 function StatStepper({ label, value, onDecrement, onIncrement }: {
