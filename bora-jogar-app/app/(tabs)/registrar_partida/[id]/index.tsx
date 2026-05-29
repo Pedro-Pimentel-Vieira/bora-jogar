@@ -149,6 +149,7 @@ export default function RegistrarPartida() {
   const [iaModalVisivel, setIaModalVisivel] = useState(false);
   const [eventosIA, setEventosIA] = useState<EventoIA[]>([]);
   const [transcricaoIA, setTranscricaoIA] = useState("");
+  const [placarIA, setPlacarIA] = useState<{ meuTime: number | null; adversario: number | null } | null>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
 
   useEffect(() => {
@@ -440,6 +441,7 @@ export default function RegistrarPartida() {
       const data = res.data as any;
       setEventosIA(data.eventos ?? []);
       setTranscricaoIA(data.transcricao ?? "");
+      setPlacarIA(data.placar ?? null);
       setIaModalVisivel(true);
     } catch (error: any) {
       console.error("Erro ao processar áudio:", error?.response?.status, error?.response?.data, error?.message);
@@ -493,7 +495,13 @@ export default function RegistrarPartida() {
     }
     if (golsNovos.length > 0) {
       setGols((prev) => [...prev, ...golsNovos]);
-      setGolsMeuTime((prev) => String((parseInt(prev) || 0) + golsNovos.length));
+      if (!placarIA) {
+        setGolsMeuTime((prev) => String((parseInt(prev) || 0) + golsNovos.length));
+      }
+    }
+    if (placarIA) {
+      if (placarIA.meuTime !== null) setGolsMeuTime(String(placarIA.meuTime));
+      if (placarIA.adversario !== null) setGolsAdversario(String(placarIA.adversario));
     }
   }
 
@@ -1001,6 +1009,26 @@ export default function RegistrarPartida() {
                 <Text style={{ color: "#AAAAAA", fontSize: 13, fontStyle: "italic" }}>{transcricaoIA}</Text>
               ) : null}
             </View>
+            {placarIA && (
+              <View style={{ paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+                <Text style={{ color: "#AAAAAA", fontSize: 12, fontWeight: "600", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.8 }}>Placar detectado</Text>
+                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 }}>
+                  <View style={{ alignItems: "center", flex: 1 }}>
+                    <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeMeuTime}</Text>
+                    <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
+                      {placarIA.meuTime ?? "?"}
+                    </Text>
+                  </View>
+                  <Text style={{ color: "#AAAAAA", fontSize: 18, fontWeight: "bold" }}>x</Text>
+                  <View style={{ alignItems: "center", flex: 1 }}>
+                    <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeAdversario}</Text>
+                    <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
+                      {placarIA.adversario ?? "?"}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            )}
             <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
               {eventosIA.length === 0 ? (
                 <Text style={{ color: "#666666", fontSize: 14, textAlign: "center", paddingVertical: 24 }}>
