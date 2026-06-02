@@ -9,6 +9,8 @@ import {
   TextInput,
   Modal,
   Alert,
+  Animated,
+  Easing,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
@@ -72,6 +74,16 @@ interface EventoIA {
   minuto?: number | null;
   quantidade?: number | null;
 }
+
+const MENSAGENS_PROCESSAMENTO = [
+  "Contando os gols...",
+  "Analisando os cartões...",
+  "Conferindo o placar...",
+  "Identificando os jogadores...",
+  "Registrando as defesas...",
+  "Checando as assistências...",
+  "Calculando as finalizações...",
+];
 
 export default function RegistrarPartida() {
   const {
@@ -147,10 +159,26 @@ export default function RegistrarPartida() {
   const [gravando, setGravando] = useState(false);
   const [carregandoIA, setCarregandoIA] = useState(false);
   const [iaModalVisivel, setIaModalVisivel] = useState(false);
+  const [mensagemIA, setMensagemIA] = useState("");
   const [eventosIA, setEventosIA] = useState<EventoIA[]>([]);
   const [transcricaoIA, setTranscricaoIA] = useState("");
   const [placarIA, setPlacarIA] = useState<{ meuTime: number | null; adversario: number | null } | null>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
+  const bolaRef = useRef(new Animated.Value(0)).current;
+
+  function iniciarAnimacaoBola() {
+    Animated.timing(bolaRef, {
+      toValue: 0.88,
+      duration: 12000,
+      easing: Easing.out(Easing.exp),
+      useNativeDriver: false,
+    }).start();
+  }
+
+  function pararAnimacaoBola() {
+    bolaRef.stopAnimation();
+    bolaRef.setValue(0);
+  }
 
   useEffect(() => {
     if (!team || !id) return;
@@ -423,6 +451,14 @@ export default function RegistrarPartida() {
 
   async function enviarAudioIA(uri: string) {
     setCarregandoIA(true);
+    setIaModalVisivel(true);
+    setMensagemIA(MENSAGENS_PROCESSAMENTO[0]);
+    iniciarAnimacaoBola();
+    let i = 0;
+    const interval = setInterval(() => {
+      i = (i + 1) % MENSAGENS_PROCESSAMENTO.length;
+      setMensagemIA(MENSAGENS_PROCESSAMENTO[i]);
+    }, 1500);
     try {
       const base64 = await FileSystem.readAsStringAsync(uri, {
         encoding: "base64" as any,
@@ -438,14 +474,18 @@ export default function RegistrarPartida() {
           posicao: j.posicao ?? null,
         })),
       });
+      clearInterval(interval);
+      pararAnimacaoBola();
       const data = res.data as any;
       setEventosIA(data.eventos ?? []);
       setTranscricaoIA(data.transcricao ?? "");
       setPlacarIA(data.placar ?? null);
-      setIaModalVisivel(true);
     } catch (error: any) {
+      clearInterval(interval);
+      pararAnimacaoBola();
       console.error("Erro ao processar áudio:", error?.response?.status, error?.response?.data, error?.message);
       Alert.alert("Erro", "Não foi possível processar o áudio. Tente novamente.");
+      setIaModalVisivel(false);
     } finally {
       setCarregandoIA(false);
     }
@@ -1000,79 +1040,103 @@ export default function RegistrarPartida() {
       </Modal>
 
       {/* MODAL IA */}
-      <Modal visible={iaModalVisivel} transparent animationType="fade" onRequestClose={() => setIaModalVisivel(false)}>
+      <Modal visible={iaModalVisivel} transparent animationType="fade" onRequestClose={() => { if (!carregandoIA) setIaModalVisivel(false); }}>
         <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.6)", justifyContent: "center", padding: 20 }}>
           <View style={{ backgroundColor: "#2A2A2A", borderRadius: 14, overflow: "hidden", maxHeight: "85%" }}>
             <View style={{ paddingHorizontal: 20, paddingTop: 18, paddingBottom: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
               <Text style={{ color: "#EDEDED", fontSize: 16, fontWeight: "bold", marginBottom: 6 }}>Eventos detectados</Text>
-              {transcricaoIA ? (
+              {!carregandoIA && transcricaoIA ? (
                 <Text style={{ color: "#AAAAAA", fontSize: 13, fontStyle: "italic" }}>{transcricaoIA}</Text>
               ) : null}
             </View>
-            {placarIA && (
-              <View style={{ paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
-                <Text style={{ color: "#AAAAAA", fontSize: 12, fontWeight: "600", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.8 }}>Placar detectado</Text>
-                <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 }}>
-                  <View style={{ alignItems: "center", flex: 1 }}>
-                    <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeMeuTime}</Text>
-                    <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
-                      {placarIA.meuTime ?? "?"}
-                    </Text>
-                  </View>
-                  <Text style={{ color: "#AAAAAA", fontSize: 18, fontWeight: "bold" }}>x</Text>
-                  <View style={{ alignItems: "center", flex: 1 }}>
-                    <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeAdversario}</Text>
-                    <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
-                      {placarIA.adversario ?? "?"}
-                    </Text>
-                  </View>
+            {carregandoIA ? (
+              <View style={{ paddingHorizontal: 24, marginVertical: 32 }}>
+                <View style={{ height: 48, backgroundColor: "#2a2a2a", borderRadius: 24, overflow: "hidden", width: "100%" }}>
+                  <Animated.View style={{
+                    height: "100%",
+                    backgroundColor: "#16a34a",
+                    borderRadius: 24,
+                    width: bolaRef.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: ["5%", "90%"],
+                    }),
+                    justifyContent: "center",
+                    alignItems: "flex-end",
+                    paddingRight: 4,
+                  }}>
+                    <Text style={{ fontSize: 28 }}>⚽</Text>
+                  </Animated.View>
                 </View>
+                <Text style={{ color: "#aaa", fontStyle: "italic", textAlign: "center", marginTop: 16, fontSize: 14 }}>{mensagemIA}</Text>
               </View>
-            )}
-            <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
-              {eventosIA.length === 0 ? (
-                <Text style={{ color: "#666666", fontSize: 14, textAlign: "center", paddingVertical: 24 }}>
-                  Nenhum evento detectado.
-                </Text>
-              ) : (
-                eventosIA.map((evento, index) => (
-                  <View key={index} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Text style={{ color: "#EDEDED", fontSize: 14, fontWeight: "600" }}>{labelEvento(evento.tipo)}</Text>
-                      {evento.NM_jogador_principal ? (
-                        <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
-                          {evento.NM_jogador_principal} {evento.sobrenome_principal ?? ""}
+            ) : (
+              <>
+                {placarIA && (
+                  <View style={{ paddingHorizontal: 20, paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+                    <Text style={{ color: "#AAAAAA", fontSize: 12, fontWeight: "600", marginBottom: 10, textTransform: "uppercase", letterSpacing: 0.8 }}>Placar detectado</Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 16 }}>
+                      <View style={{ alignItems: "center", flex: 1 }}>
+                        <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeMeuTime}</Text>
+                        <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
+                          {placarIA.meuTime ?? "?"}
                         </Text>
-                      ) : null}
-                      {evento.NM_jogador_secundario ? (
-                        <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
-                          Assistência: {evento.NM_jogador_secundario} {evento.sobrenome_secundario ?? ""}
+                      </View>
+                      <Text style={{ color: "#AAAAAA", fontSize: 18, fontWeight: "bold" }}>x</Text>
+                      <View style={{ alignItems: "center", flex: 1 }}>
+                        <Text style={{ color: "#AAAAAA", fontSize: 11 }} numberOfLines={1}>{nomeAdversario}</Text>
+                        <Text style={{ color: "#25C552", fontSize: 32, fontWeight: "bold" }}>
+                          {placarIA.adversario ?? "?"}
                         </Text>
-                      ) : null}
-                      {evento.minuto != null ? (
-                        <Text style={{ color: "#666666", fontSize: 12 }}>{evento.minuto}'</Text>
-                      ) : null}
+                      </View>
                     </View>
-                    <TouchableOpacity
-                      onPress={() => setEventosIA((prev) => prev.filter((_, i) => i !== index))}
-                      style={{ padding: 8 }}
-                    >
-                      <Text style={{ color: "#FF3B30", fontSize: 20, fontWeight: "bold" }}>×</Text>
-                    </TouchableOpacity>
                   </View>
-                ))
-              )}
-              <View style={{ height: 8 }} />
-            </ScrollView>
-            <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "#3A3A3A" }}>
-              <TouchableOpacity onPress={() => setIaModalVisivel(false)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
-                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
-              </TouchableOpacity>
-              <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
-              <TouchableOpacity onPress={() => aplicarEventosIA(eventosIA)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
-                <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Aplicar</Text>
-              </TouchableOpacity>
-            </View>
+                )}
+                <ScrollView style={{ paddingHorizontal: 20 }} showsVerticalScrollIndicator={false}>
+                  {eventosIA.length === 0 ? (
+                    <Text style={{ color: "#666666", fontSize: 14, textAlign: "center", paddingVertical: 24 }}>
+                      Nenhum evento detectado.
+                    </Text>
+                  ) : (
+                    eventosIA.map((evento, index) => (
+                      <View key={index} style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingVertical: 14, borderBottomWidth: 1, borderBottomColor: "#3A3A3A" }}>
+                        <View style={{ flex: 1, gap: 4 }}>
+                          <Text style={{ color: "#EDEDED", fontSize: 14, fontWeight: "600" }}>{labelEvento(evento.tipo)}</Text>
+                          {evento.NM_jogador_principal ? (
+                            <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
+                              {evento.NM_jogador_principal} {evento.sobrenome_principal ?? ""}
+                            </Text>
+                          ) : null}
+                          {evento.NM_jogador_secundario ? (
+                            <Text style={{ color: "#AAAAAA", fontSize: 13 }}>
+                              Assistência: {evento.NM_jogador_secundario} {evento.sobrenome_secundario ?? ""}
+                            </Text>
+                          ) : null}
+                          {evento.minuto != null ? (
+                            <Text style={{ color: "#666666", fontSize: 12 }}>{evento.minuto}'</Text>
+                          ) : null}
+                        </View>
+                        <TouchableOpacity
+                          onPress={() => setEventosIA((prev) => prev.filter((_, i) => i !== index))}
+                          style={{ padding: 8 }}
+                        >
+                          <Text style={{ color: "#FF3B30", fontSize: 20, fontWeight: "bold" }}>×</Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))
+                  )}
+                  <View style={{ height: 8 }} />
+                </ScrollView>
+                <View style={{ flexDirection: "row", borderTopWidth: 1, borderTopColor: "#3A3A3A" }}>
+                  <TouchableOpacity onPress={() => setIaModalVisivel(false)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
+                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Cancelar</Text>
+                  </TouchableOpacity>
+                  <View style={{ width: 1, backgroundColor: "#3A3A3A" }} />
+                  <TouchableOpacity onPress={() => aplicarEventosIA(eventosIA)} style={{ flex: 1, paddingVertical: 16, alignItems: "center" }}>
+                    <Text style={{ color: "#25C552", fontSize: 15, fontWeight: "600" }}>Aplicar</Text>
+                  </TouchableOpacity>
+                </View>
+              </>
+            )}
           </View>
         </View>
       </Modal>
