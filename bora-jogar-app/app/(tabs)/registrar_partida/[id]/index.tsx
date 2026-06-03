@@ -165,6 +165,7 @@ export default function RegistrarPartida() {
   const [placarIA, setPlacarIA] = useState<{ meuTime: number | null; adversario: number | null } | null>(null);
   const recordingRef = useRef<Audio.Recording | null>(null);
   const bolaRef = useRef(new Animated.Value(0)).current;
+  const rodarBolaRef = useRef(new Animated.Value(0)).current;
 
   function iniciarAnimacaoBola() {
     Animated.timing(bolaRef, {
@@ -173,11 +174,21 @@ export default function RegistrarPartida() {
       easing: Easing.out(Easing.exp),
       useNativeDriver: false,
     }).start();
+    Animated.loop(
+      Animated.timing(rodarBolaRef, {
+        toValue: 1,
+        duration: 800,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
   }
 
   function pararAnimacaoBola() {
     bolaRef.stopAnimation();
     bolaRef.setValue(0);
+    rodarBolaRef.stopAnimation();
+    rodarBolaRef.setValue(0);
   }
 
   useEffect(() => {
@@ -1064,7 +1075,15 @@ export default function RegistrarPartida() {
                     alignItems: "flex-end",
                     paddingRight: 4,
                   }}>
-                    <Text style={{ fontSize: 28 }}>⚽</Text>
+                    <Animated.Text style={{
+                      fontSize: 28,
+                      transform: [{
+                        rotate: rodarBolaRef.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: ["0deg", "360deg"],
+                        }),
+                      }],
+                    }}>⚽</Animated.Text>
                   </Animated.View>
                 </View>
                 <Text style={{ color: "#aaa", fontStyle: "italic", textAlign: "center", marginTop: 16, fontSize: 14 }}>{mensagemIA}</Text>
