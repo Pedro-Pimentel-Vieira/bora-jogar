@@ -1062,18 +1062,29 @@ export default function RegistrarPartida() {
             </View>
             {carregandoIA ? (
               <View style={{ paddingHorizontal: 24, marginVertical: 32 }}>
-                <View style={{ height: 48, backgroundColor: "#2a2a2a", borderRadius: 24, overflow: "hidden", width: "100%" }}>
+                <View style={{ width: "100%", height: 36, justifyContent: "center" }}>
+                  {/* trilha fina — overflow hidden para bordas limpas */}
+                  <View style={{
+                    position: "absolute", left: 0, right: 0,
+                    height: 14, backgroundColor: "#2a2a2a", borderRadius: 7, overflow: "hidden",
+                  }}>
+                    <Animated.View style={{
+                      height: "100%",
+                      backgroundColor: "#16a34a",
+                      borderRadius: 7,
+                      width: bolaRef.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: ["5%", "90%"],
+                      }),
+                    }} />
+                  </View>
+                  {/* bola posicionada acima da trilha, fora do clipping */}
                   <Animated.View style={{
-                    height: "100%",
-                    backgroundColor: "#16a34a",
-                    borderRadius: 24,
-                    width: bolaRef.interpolate({
+                    position: "absolute",
+                    right: bolaRef.interpolate({
                       inputRange: [0, 1],
-                      outputRange: ["5%", "90%"],
+                      outputRange: ["95%", "10%"],
                     }),
-                    justifyContent: "center",
-                    alignItems: "flex-end",
-                    paddingRight: 4,
                   }}>
                     <Animated.Text style={{
                       fontSize: 28,
