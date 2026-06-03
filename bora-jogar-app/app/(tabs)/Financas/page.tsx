@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -8,6 +9,9 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useFocusEffect } from "expo-router";
+import { MaterialIcons } from "@expo/vector-icons";
+import { Audio } from "expo-av";
+import * as FileSystem from "expo-file-system/legacy";
 import { Eye, EyeOff, Minus, MoreVertical, Plus, X } from "lucide-react-native";
 import Modal from "react-native-modal";
 import Svg, { Circle, G, SvgXml } from "react-native-svg";
@@ -39,6 +43,29 @@ interface Transacao {
   data: string;
   ID_time: number;
   etiquetas: EtiquetaTransacao[];
+}
+
+interface AudioFinancasPayload {
+  valor: number | null;
+  tipo: "entrada" | "saida" | null;
+  descricao?: string | null;
+  data?: string | null;
+  ID_time: number;
+  titulo: string | null;
+  etiquetas: number[];
+}
+
+interface AudioFinancasResposta {
+  transcricao?: string | null;
+  acao?: string | null;
+  endpoint?: string | null;
+  metodo?: string | null;
+  idTransacao?: number | null;
+  payload: AudioFinancasPayload;
+  executadoAutomaticamente?: boolean;
+  resultadoExecucao?: Transacao | null;
+  confianca?: number | null;
+  duvidas?: string[] | null;
 }
 
 const limparTudoSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="201" height="201" viewBox="0 0 201 201" fill="none">
@@ -385,6 +412,13 @@ export default function FinancasPage() {
   const [transacaoSelecionada, setTransacaoSelecionada] = useState<Transacao | null>(null);
   const [modalExcluirTransacaoAberto, setModalExcluirTransacaoAberto] = useState(false);
   const [excluindoTransacao, setExcluindoTransacao] = useState(false);
+  const [gravandoAudio, setGravandoAudio] = useState(false);
+  const [processandoAudio, setProcessandoAudio] = useState(false);
+  const [modalConfirmacaoAudioAberto, setModalConfirmacaoAudioAberto] = useState(false);
+  const [transacaoAudioPendente, setTransacaoAudioPendente] =
+    useState<Transacao | null>(null);
+  const [cancelandoTransacaoAudio, setCancelandoTransacaoAudio] = useState(false);
+  const recordingRef = useRef<Audio.Recording | null>(null);
 
   const dadosTransacaoSelecionada = useMemo(() => {
     if (!transacaoSelecionada) {
@@ -403,6 +437,24 @@ export default function FinancasPage() {
       prefixo,
     };
   }, [transacaoSelecionada]);
+
+  const dadosTransacaoAudioPendente = useMemo(() => {
+    if (!transacaoAudioPendente) {
+      return null;
+    }
+
+    const etiquetaPrincipal =
+      transacaoAudioPendente.etiquetas?.[0]?.etiqueta ?? "Sem etiqueta";
+    const corValor =
+      transacaoAudioPendente.tipo === "saida" ? "#EC6A5F" : "#25C552";
+    const prefixo = transacaoAudioPendente.tipo === "saida" ? "-" : "+";
+
+    return {
+      etiquetaPrincipal,
+      corValor,
+      prefixo,
+    };
+  }, [transacaoAudioPendente]);
 
   const idTime = team?.ID_time;
 
@@ -505,6 +557,149 @@ export default function FinancasPage() {
       console.log("Erro ao excluir transacao:", error);
     } finally {
       setExcluindoTransacao(false);
+    }
+  }
+
+  async function toggleGravacaoAudio() {
+    if (!idTime || processandoAudio) {
+      return;
+    }
+
+    if (!gravandoAudio) {
+      try {
+        const { status } = await Audio.requestPermissionsAsync();
+        if (status !== "granted") {
+          Alert.alert(
+            "Permissao negada",
+            "E necessario permitir o acesso ao microfone para gravar audio."
+          );
+          return;
+        }
+
+        await Audio.setAudioModeAsync({
+          allowsRecordingIOS: true,
+          playsInSilentModeIOS: true,
+        });
+
+        const { recording } = await Audio.Recording.createAsync(
+          Audio.RecordingOptionsPresets.HIGH_QUALITY
+        );
+
+        recordingRef.current = recording;
+        setGravandoAudio(true);
+      } catch {
+        Alert.alert(
+          "Erro",
+          "Nao foi possivel iniciar a gravacao. Verifique as permissoes de microfone."
+        );
+      }
+
+      return;
+    }
+
+    const recording = recordingRef.current;
+    if (!recording) {
+      setGravandoAudio(false);
+      return;
+    }
+
+    try {
+      await recording.stopAndUnloadAsync();
+      const uri = recording.getURI();
+      recordingRef.current = null;
+      setGravandoAudio(false);
+
+      if (uri) {
+        await enviarAudioFinancas(uri);
+      }
+    } catch {
+      Alert.alert("Erro", "Nao foi possivel finalizar a gravacao.");
+      recordingRef.current = null;
+      setGravandoAudio(false);
+    }
+  }
+
+  async function enviarAudioFinancas(uri: string) {
+    if (!idTime) {
+      return;
+    }
+
+    try {
+      setProcessandoAudio(true);
+      const base64 = await FileSystem.readAsStringAsync(uri, {
+        encoding: "base64" as any,
+      });
+
+      const response = await api.post<AudioFinancasResposta>(
+        `/ia/financas/${idTime}/audio`,
+        {
+          audioBase64: base64,
+          mimeType: "audio/m4a",
+        }
+      );
+
+      const data = response.data;
+      const transacaoCriada = data.resultadoExecucao;
+
+      if (
+        data.acao !== "criar_transacao" ||
+        !data.executadoAutomaticamente ||
+        !transacaoCriada
+      ) {
+        Alert.alert(
+          "Nao foi possivel registrar",
+          "Nao consegui identificar com seguranca uma entrada ou saida nesse audio. Tente novamente falando valor, tipo e descricao."
+        );
+        return;
+      }
+
+      setTransacaoAudioPendente(transacaoCriada);
+      setModalConfirmacaoAudioAberto(true);
+    } catch (error: any) {
+      console.error(
+        "Erro ao processar audio de financas:",
+        error?.response?.status,
+        error?.response?.data,
+        error?.message
+      );
+      Alert.alert("Erro", "Nao foi possivel processar o audio. Tente novamente.");
+    } finally {
+      setProcessandoAudio(false);
+    }
+  }
+
+  async function confirmarTransacaoAudio() {
+    setModalConfirmacaoAudioAberto(false);
+    setTransacaoAudioPendente(null);
+    await buscarResumo();
+    await buscarTransacoes();
+    if (user?.ID_usuario) {
+      await fetchTeamResumo(user.ID_usuario);
+    }
+  }
+
+  async function cancelarTransacaoAudio() {
+    if (!transacaoAudioPendente?.ID_transacao) {
+      setModalConfirmacaoAudioAberto(false);
+      setTransacaoAudioPendente(null);
+      return;
+    }
+
+    try {
+      setCancelandoTransacaoAudio(true);
+      await api.delete(`/transacao/${transacaoAudioPendente.ID_transacao}`);
+      setModalConfirmacaoAudioAberto(false);
+      setTransacaoAudioPendente(null);
+      await buscarResumo();
+      await buscarTransacoes();
+      if (user?.ID_usuario) {
+        await fetchTeamResumo(user.ID_usuario);
+      }
+    } catch (error) {
+      console.log("Erro ao desfazer transacao por audio:", error);
+      Alert.alert("Erro", "Nao foi possivel desfazer a transacao criada pelo audio.");
+    } finally {
+      setCancelandoTransacaoAudio(false);
     }
   }
 
@@ -764,6 +959,37 @@ export default function FinancasPage() {
           </View>
         </TouchableOpacity>
 
+        <TouchableOpacity
+          activeOpacity={0.85}
+          disabled={processandoAudio}
+          className="mt-3 flex-row items-center justify-center rounded-xl px-4 py-3"
+          style={{
+            borderWidth: 2,
+            borderColor: gravandoAudio ? "#FF5252" : "#25C552",
+            backgroundColor: gravandoAudio ? "#3A1A1A" : "transparent",
+            opacity: processandoAudio ? 0.7 : 1,
+          }}
+          onPress={toggleGravacaoAudio}
+        >
+          {processandoAudio ? (
+            <ActivityIndicator size="small" color="#25C552" />
+          ) : (
+            <>
+              <MaterialIcons
+                name="mic"
+                size={22}
+                color={gravandoAudio ? "#FF5252" : "#25C552"}
+              />
+              <Text
+                className="ml-2 text-[15px] font-semibold font-urbanist"
+                style={{ color: gravandoAudio ? "#FF5252" : "#25C552" }}
+              >
+                {gravandoAudio ? "Parar gravacao" : "Registrar por voz"}
+              </Text>
+            </>
+          )}
+        </TouchableOpacity>
+
         <View className="mt-8">
           <HeaderBloco
             tipoBloco="Recentes"
@@ -849,6 +1075,119 @@ export default function FinancasPage() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <Modal
+        isVisible={modalConfirmacaoAudioAberto && !!transacaoAudioPendente && !!dadosTransacaoAudioPendente}
+        onBackdropPress={() => {
+          if (!cancelandoTransacaoAudio) {
+            void cancelarTransacaoAudio();
+          }
+        }}
+        onBackButtonPress={() => {
+          if (!cancelandoTransacaoAudio) {
+            void cancelarTransacaoAudio();
+          }
+        }}
+        animationIn="zoomIn"
+        animationOut="zoomOut"
+        animationInTiming={220}
+        animationOutTiming={180}
+        backdropTransitionInTiming={220}
+        backdropTransitionOutTiming={180}
+        backdropOpacity={0.75}
+        backdropColor="#000000"
+        coverScreen
+        statusBarTranslucent
+        style={{ margin: 0, alignItems: "center", justifyContent: "center" }}
+      >
+        {transacaoAudioPendente && dadosTransacaoAudioPendente ? (
+          <View className="w-[92%] max-w-[360px] overflow-hidden rounded-[20px] bg-[#3A3A3A]">
+            <View className="px-5 py-5">
+              <View className="flex-row items-center justify-between">
+                <Text className="font-urbanist text-[18px] text-color-body">
+                  Confirmar registro por voz
+                </Text>
+                <TouchableOpacity
+                  activeOpacity={0.85}
+                  disabled={cancelandoTransacaoAudio}
+                  onPress={() => void cancelarTransacaoAudio()}
+                >
+                  <X size={22} color="#EDEDED" />
+                </TouchableOpacity>
+              </View>
+
+              <Text className="mt-4 font-urbanist text-[15px] leading-6 text-color-body">
+                Encontrei esta {transacaoAudioPendente.tipo === "saida" ? "saida" : "entrada"} a partir do audio. Deseja manter esse registro?
+              </Text>
+
+              <View className="mt-5 rounded-2xl bg-[#444444] px-4 py-4">
+                <View className="flex-row items-start justify-between">
+                  <View className="flex-1 pr-4">
+                    <Text className="mb-2 text-[18px] font-medium font-urbanist text-color-body">
+                      {transacaoAudioPendente.titulo}
+                    </Text>
+
+                    <View
+                      className="self-start rounded-full px-3 py-1"
+                      style={{ backgroundColor: "#2D7D41" }}
+                    >
+                      <Text className="text-[12px] font-urbanist text-color-body">
+                        {dadosTransacaoAudioPendente.etiquetaPrincipal}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View className="items-end">
+                    <Text
+                      className="text-[16px] font-medium font-urbanist"
+                      style={{ color: dadosTransacaoAudioPendente.corValor }}
+                    >
+                      {`${dadosTransacaoAudioPendente.prefixo} ${formatarMoeda(transacaoAudioPendente.valor)}`}
+                    </Text>
+                    <Text className="mt-1 text-[12px] font-urbanist text-[#BEBEBE]">
+                      {formatarData(transacaoAudioPendente.data)}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text className="mt-4 font-urbanist text-[15px] text-color-body">
+                  {transacaoAudioPendente.descricao || "Sem descricao."}
+                </Text>
+              </View>
+            </View>
+
+            <View className="flex-row border-t border-[#555555]">
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={cancelandoTransacaoAudio}
+                onPress={() => void confirmarTransacaoAudio()}
+                className="flex-1 items-center justify-center py-4"
+              >
+                <Text className="font-urbanist text-[18px] font-medium text-[#25C552]">
+                  Confirmar
+                </Text>
+              </TouchableOpacity>
+
+              <View className="w-px bg-[#555555]" />
+
+              <TouchableOpacity
+                activeOpacity={0.85}
+                disabled={cancelandoTransacaoAudio}
+                onPress={() => void cancelarTransacaoAudio()}
+                className="flex-1 items-center justify-center py-4"
+              >
+                {cancelandoTransacaoAudio ? (
+                  <ActivityIndicator size="small" color={brandColor} />
+                ) : (
+                  <Text className="font-urbanist text-[18px] font-medium text-[#25C552]">
+                    Cancelar
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+      </Modal>
 
       <Modal
         isVisible={!!transacaoSelecionada}
