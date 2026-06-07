@@ -416,21 +416,12 @@ export default function Buscar() {
   }
 
   function iniciarAnimacaoBola() {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(buscaAnimRef, {
-          toValue: 1,
-          duration: 1200,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: false,
-        }),
-        Animated.timing(buscaAnimRef, {
-          toValue: 0,
-          duration: 0,
-          useNativeDriver: false,
-        }),
-      ])
-    ).start();
+    Animated.timing(buscaAnimRef, {
+      toValue: 0.88,
+      duration: 12000,
+      easing: Easing.out(Easing.exp),
+      useNativeDriver: false,
+    }).start();
     Animated.loop(
       Animated.timing(rodarBuscaRef, {
         toValue: 1,
