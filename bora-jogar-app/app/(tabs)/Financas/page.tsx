@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import {
   ActivityIndicator,
   Alert,
+  Animated,
+  Easing,
   ScrollView,
   Text,
   TouchableOpacity,
@@ -393,6 +395,15 @@ function GraficoResumoFinanceiro({
   );
 }
 
+const MENSAGENS_FINANCAS = [
+  "Calculando...",
+  "Analisando o valor...",
+  "Identificando o tipo...",
+  "Conferindo a descricao...",
+  "Processando o audio...",
+  "Quase pronto...",
+];
+
 export default function FinancasPage() {
   const { user } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
@@ -418,7 +429,10 @@ export default function FinancasPage() {
   const [transacaoAudioPendente, setTransacaoAudioPendente] =
     useState<Transacao | null>(null);
   const [cancelandoTransacaoAudio, setCancelandoTransacaoAudio] = useState(false);
+  const [mensagemProcessandoAudio, setMensagemProcessandoAudio] = useState("");
   const recordingRef = useRef<Audio.Recording | null>(null);
+  const financasAnimRef = useRef(new Animated.Value(0)).current;
+  const rodarFinancasRef = useRef(new Animated.Value(0)).current;
 
   const dadosTransacaoSelecionada = useMemo(() => {
     if (!transacaoSelecionada) {
@@ -560,6 +574,30 @@ export default function FinancasPage() {
     }
   }
 
+  function iniciarAnimacaoFinancas() {
+    Animated.timing(financasAnimRef, {
+      toValue: 0.88,
+      duration: 12000,
+      easing: Easing.out(Easing.exp),
+      useNativeDriver: false,
+    }).start();
+    Animated.loop(
+      Animated.timing(rodarFinancasRef, {
+        toValue: 1,
+        duration: 800,
+        easing: Easing.linear,
+        useNativeDriver: true,
+      })
+    ).start();
+  }
+
+  function pararAnimacaoFinancas() {
+    financasAnimRef.stopAnimation();
+    financasAnimRef.setValue(0);
+    rodarFinancasRef.stopAnimation();
+    rodarFinancasRef.setValue(0);
+  }
+
   async function toggleGravacaoAudio() {
     if (!idTime || processandoAudio) {
       return;
@@ -624,8 +662,17 @@ export default function FinancasPage() {
       return;
     }
 
+    let interval: ReturnType<typeof setInterval> | null = null;
     try {
       setProcessandoAudio(true);
+      setMensagemProcessandoAudio(MENSAGENS_FINANCAS[0]);
+      iniciarAnimacaoFinancas();
+      let i = 0;
+      interval = setInterval(() => {
+        i = (i + 1) % MENSAGENS_FINANCAS.length;
+        setMensagemProcessandoAudio(MENSAGENS_FINANCAS[i]);
+      }, 1500);
+
       const base64 = await FileSystem.readAsStringAsync(uri, {
         encoding: "base64" as any,
       });
@@ -664,6 +711,8 @@ export default function FinancasPage() {
       );
       Alert.alert("Erro", "Nao foi possivel processar o audio. Tente novamente.");
     } finally {
+      if (interval) clearInterval(interval);
+      pararAnimacaoFinancas();
       setProcessandoAudio(false);
     }
   }
@@ -1487,6 +1536,53 @@ export default function FinancasPage() {
               </Text>
             </TouchableOpacity>
           </View>
+        </View>
+      </Modal>
+      <Modal
+        isVisible={processandoAudio}
+        backdropOpacity={0.75}
+        backdropColor="#000000"
+        coverScreen={true}
+        statusBarTranslucent={true}
+        style={{ margin: 0, alignItems: "center", justifyContent: "center" }}
+      >
+        <View className="w-[92%] max-w-[430px] rounded-[32px] bg-color-background px-6 py-8">
+          <View style={{ width: "100%", height: 36, justifyContent: "center" }}>
+            <View style={{
+              position: "absolute", left: 0, right: 0,
+              height: 14, backgroundColor: "#2a2a2a", borderRadius: 7, overflow: "hidden",
+            }}>
+              <Animated.View style={{
+                height: "100%",
+                backgroundColor: "#16a34a",
+                borderRadius: 7,
+                width: financasAnimRef.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: ["5%", "90%"],
+                }),
+              }} />
+            </View>
+            <Animated.View style={{
+              position: "absolute",
+              right: financasAnimRef.interpolate({
+                inputRange: [0, 1],
+                outputRange: ["95%", "10%"],
+              }),
+            }}>
+              <Animated.Text style={{
+                fontSize: 28,
+                transform: [{
+                  rotate: rodarFinancasRef.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: ["0deg", "360deg"],
+                  }),
+                }],
+              }}>⚽</Animated.Text>
+            </Animated.View>
+          </View>
+          <Text style={{ color: "#aaa", fontStyle: "italic", textAlign: "center", marginTop: 16, fontSize: 14 }}>
+            {mensagemProcessandoAudio}
+          </Text>
         </View>
       </Modal>
     </SafeAreaView>
