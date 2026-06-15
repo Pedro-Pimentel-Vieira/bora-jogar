@@ -582,29 +582,6 @@ export default function Buscar() {
         <Header
           titulo="Buscar Times"
           botaoDireita={
-<<<<<<< HEAD
-            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
-              <TouchableOpacity onPress={toggleGravacao} disabled={carregandoIABusca}>
-                <Mic size={24} color={gravando ? "#ef4444" : brandColor} />
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={() =>
-                  router.push({
-                    pathname: "/filtros-pesquisa",
-                    params: {
-                      ...(busca.trim() ? { busca: busca.trim() } : {}),
-                      ...(diasSelecionados.length ? { dias: diasSelecionados.join(",") } : {}),
-                      ...(horarioFiltro ? { horario: horarioFiltro } : {}),
-                      ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
-                      ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
-                    },
-                  })
-                }
-              >
-                <SlidersHorizontal size={24} color={brandColor} />
-              </TouchableOpacity>
-            </View>
-=======
             <TouchableOpacity
               onPress={() =>
                 router.push({
@@ -626,7 +603,6 @@ export default function Buscar() {
             >
               <SlidersHorizontal size={24} color={brandColor} />
             </TouchableOpacity>
->>>>>>> feature/gemini
           }
         />
 
