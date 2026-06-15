@@ -10,6 +10,10 @@ import React, {
 } from "react";
 import api from "@/services/axios";
 import { useAuth } from "@/context/authContext";
+import {
+  normalizeTeamAvailability,
+  TimeAvailabilityDay,
+} from "@/utils/teamAvailability";
 
 interface Anexo {
   id: number;
@@ -145,6 +149,7 @@ interface TeamResponse {
   NM_patrono?: string | null;
   cor_uniforme_um?: string | null;
   cor_uniforme_dois?: string | null;
+  disponibilidade?: unknown;
   ID_categoria?: number | null;
   ID_modalidades?: number[] | null;
   Categoria?: CategoriaInfo | null;
@@ -181,6 +186,7 @@ interface TeamData {
   NM_patrono?: string | null;
   cor_uniforme_um?: string | null;
   cor_uniforme_dois?: string | null;
+  disponibilidade?: TimeAvailabilityDay[];
   ID_categoria?: number | null;
   ID_modalidades?: number[];
   proximaPartida?: ProximaPartidaFormatada | null;
@@ -297,6 +303,7 @@ export function TeamProvider({
         NM_patrono: data.NM_patrono ?? null,
         cor_uniforme_um: data.cor_uniforme_um ?? null,
         cor_uniforme_dois: data.cor_uniforme_dois ?? null,
+        disponibilidade: normalizeTeamAvailability(data.disponibilidade),
         ID_categoria: idCategoria,
         ID_modalidades: idModalidades,
         proximaPartida: partidaFormatada,

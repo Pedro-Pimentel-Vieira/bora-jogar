@@ -23,6 +23,7 @@ import { useTeam } from "@/context/teamContext";
 import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import BlocoEstatisticas from "@/components/home/blocoEstatisticas";
+import { formatTeamAvailability } from "@/utils/teamAvailability";
 const ImagemExcluirConta = require("../../../assets/images/Forgot password-bro 1.png");
 import BlocoJogador, { JogadorData } from "@/components/convites/blocoJogador";
 
@@ -95,6 +96,9 @@ export default function PainelDoTime() {
       ? `${cidade}, ${estado}`
       : (cidade ?? estado ?? null);
   const telefone = team?.telefone ?? null;
+  const disponibilidadeFormatada = formatTeamAvailability(
+    team?.disponibilidade ?? []
+  );
 
   const {
     data: resumo,
@@ -353,6 +357,38 @@ export default function PainelDoTime() {
               totalVitorias={team?.estatisticas?.totalVitorias ?? 0}
               jogosSemSofrerGol={team?.estatisticas?.jogosSemSofrerGol ?? 0}
             />
+          </View>
+
+          <View className="mb-8">
+            <Text className="text-color-body font-urbanist font-bold text-xl mb-4">
+              Disponibilidade
+            </Text>
+
+            {disponibilidadeFormatada.length ? (
+              <View className="gap-2">
+                {disponibilidadeFormatada.map((item) => (
+                  <View
+                    key={item}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#4F4F4F",
+                      borderRadius: 12,
+                      paddingHorizontal: 14,
+                      paddingVertical: 12,
+                      backgroundColor: "#2F3133",
+                    }}
+                  >
+                    <Text className="text-color-body font-urbanist text-sm">
+                      {item}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            ) : (
+              <Text className="text-color-body font-urbanist text-sm">
+                Disponibilidade não informada.
+              </Text>
+            )}
           </View>
 
           {/* 5. Seção Jogadores */}

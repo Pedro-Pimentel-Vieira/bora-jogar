@@ -1,26 +1,20 @@
 import Header from "@/components/header";
+import DisponibilidadeTimeInput from "@/components/disponibilidadeTimeInput";
 import MapaEndereco from "@/components/MapaEndereco";
 import SliderRaioBusca from "@/components/SliderRaioBusca";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import {
+  formatTeamAvailability,
+  parseTeamAvailabilityParam,
+  serializeTeamAvailability,
+  TimeAvailabilityDay,
+} from "@/utils/teamAvailability";
 import { router, useLocalSearchParams } from "expo-router";
-import {
-  CalendarDays,
-  ChevronDown,
-  Clock3,
-  Trophy,
-  Users,
-} from "lucide-react-native";
+import { ChevronDown, Trophy, Users } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
-import {
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type Opcao = {
@@ -37,17 +31,6 @@ type CategoriaResponse = {
   ID_categoria: number;
   categoria: string;
 };
-
-const diasSemana: Opcao[] = [
-  { label: "Seg", value: "seg" },
-  { label: "Ter", value: "ter" },
-  { label: "Qua", value: "qua" },
-  { label: "Qui", value: "qui" },
-  { label: "Sex", value: "sex" },
-  { label: "Sab", value: "sab" },
-  { label: "Dom", value: "dom" },
-];
-
 
 function toParam(value: string | string[] | undefined) {
   if (Array.isArray(value)) return value[0] ?? "";
@@ -95,21 +78,16 @@ export default function FiltrosBusca() {
   const { user } = useAuth();
   const { team, updateTeamRaio } = useTeam();
   const params = useLocalSearchParams<{
-    dias?: string;
-    horario?: string;
+    disponibilidade?: string;
     modalidade?: string;
     categoria?: string;
     busca?: string;
   }>();
 
   const busca = toParam(params.busca);
-  const [diasSelecionados, setDiasSelecionados] = useState<string[]>(
-    toParam(params.dias)
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean),
+  const [disponibilidade, setDisponibilidade] = useState<TimeAvailabilityDay[]>(
+    parseTeamAvailabilityParam(toParam(params.disponibilidade)),
   );
-  const [horario, setHorario] = useState(toParam(params.horario));
   const [modalidade, setModalidade] = useState(toParam(params.modalidade));
   const [categoria, setCategoria] = useState(toParam(params.categoria));
   const [raioSelecionado, setRaioSelecionado] = useState(team?.raio ?? 10);
@@ -117,7 +95,6 @@ export default function FiltrosBusca() {
   const [carregandoOpcoes, setCarregandoOpcoes] = useState(true);
   const [opcoesModalidade, setOpcoesModalidade] = useState<Opcao[]>([]);
   const [opcoesCategoria, setOpcoesCategoria] = useState<Opcao[]>([]);
-  const [mostrarDias, setMostrarDias] = useState(false);
   const [mostrarModalidades, setMostrarModalidades] = useState(false);
   const [mostrarCategorias, setMostrarCategorias] = useState(false);
   const latitude = team?.coordenadas?.latitude;
@@ -180,26 +157,13 @@ export default function FiltrosBusca() {
     };
   }, []);
 
-  const resumoDias = useMemo(() => {
-    if (!diasSelecionados.length) return "";
-
-    return diasSemana
-      .filter((dia) => diasSelecionados.includes(dia.value))
-      .map((dia) => dia.label)
-      .join(", ");
-  }, [diasSelecionados]);
-
-  function toggleDia(value: string) {
-    setDiasSelecionados((atual) =>
-      atual.includes(value)
-        ? atual.filter((dia) => dia !== value)
-        : [...atual, value],
-    );
-  }
+  const resumoDisponibilidade = useMemo(
+    () => formatTeamAvailability(disponibilidade).join(" | "),
+    [disponibilidade],
+  );
 
   function limparFiltros() {
-    setDiasSelecionados([]);
-    setHorario("");
+    setDisponibilidade([]);
     setModalidade("");
     setCategoria("");
   }
@@ -220,8 +184,9 @@ export default function FiltrosBusca() {
         pathname: "/tab2/page",
         params: {
           ...(busca ? { busca } : {}),
-          ...(diasSelecionados.length ? { dias: diasSelecionados.join(",") } : {}),
-          ...(horario.trim() ? { horario: horario.trim() } : {}),
+          ...(disponibilidade.length
+            ? { disponibilidade: serializeTeamAvailability(disponibilidade) }
+            : {}),
           ...(modalidade ? { modalidade } : {}),
           ...(categoria ? { categoria } : {}),
         },
@@ -234,10 +199,7 @@ export default function FiltrosBusca() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
       <View style={{ flex: 1, backgroundColor: "#333333" }}>
-        <Header
-          titulo="Filtros de pesquisa"
-          mostrarVoltar={true}
-        />
+        <Header titulo="Filtros de pesquisa" mostrarVoltar={true} />
 
         <View className="mx-4 border-b border-[#4A4A4A]" />
 
@@ -246,69 +208,22 @@ export default function FiltrosBusca() {
           showsVerticalScrollIndicator={false}
         >
           <View className="mb-10">
-            <Text className="font-urbanist text-[24px] text-color-body">Data</Text>
-            <Text className="mt-1 font-urbanist text-[17px] text-[#D0D0D0]">
-              Escolha os melhores dias para a partida.
+            <Text className="font-urbanist text-[24px] text-color-body">
+              Disponibilidade
             </Text>
-
-            <View className="mt-6">
-              <CaixaFiltro
-                icon={<CalendarDays size={20} color="#25C552" />}
-                titulo="Dias da semana"
-                valor={resumoDias}
-                placeholder="Selecione os dias"
-                onPress={() => setMostrarDias((valor) => !valor)}
-              />
-            </View>
-
-            {mostrarDias ? (
-              <View className="mt-4 flex-row flex-wrap gap-3">
-                {diasSemana.map((dia) => {
-                  const ativo = diasSelecionados.includes(dia.value);
-
-                  return (
-                    <Pressable
-                      key={dia.value}
-                      onPress={() => toggleDia(dia.value)}
-                      className={`rounded-full border px-4 py-2 ${
-                        ativo
-                          ? "border-[#25C552] bg-[#196830]"
-                          : "border-[#4A4A4A] bg-[#3A3A3A]"
-                      }`}
-                    >
-                      <Text className="font-urbanist text-[15px] text-color-body">
-                        {dia.label}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            ) : null}
-          </View>
-
-          <View className="mb-10">
-            <Text className="font-urbanist text-[24px] text-color-body">Horário</Text>
             <Text className="mt-1 font-urbanist text-[17px] text-[#D0D0D0]">
-              Escolha os melhores horários para a partida.
+              Escolha os dias e periodos desejados para a partida.
             </Text>
 
             <View className="mt-6 rounded-2xl border border-[#4A4A4A] bg-[#343434] px-4 py-4">
-              <View className="flex-row items-start">
-                <Clock3 size={20} color="#25C552" />
-                <View className="ml-3 flex-1">
-                  <Text className="font-urbanist text-[16px] text-[#D9D9D9]">
-                    Horário (HH:MM)
-                  </Text>
-                  <TextInput
-                    value={horario}
-                    onChangeText={setHorario}
-                    placeholder="12:00, 15:00, 19:00"
-                    placeholderTextColor="#EDEDED"
-                    className="mt-1 p-0 font-urbanist text-[16px] text-color-body"
-                    cursorColor="#25C552"
-                  />
-                </View>
-              </View>
+              <Text className="mb-4 font-urbanist text-[16px] text-[#D9D9D9]">
+                {resumoDisponibilidade || "Nenhuma disponibilidade selecionada"}
+              </Text>
+
+              <DisponibilidadeTimeInput
+                value={disponibilidade}
+                onChange={setDisponibilidade}
+              />
             </View>
           </View>
 
@@ -432,10 +347,10 @@ export default function FiltrosBusca() {
 
           <View className="mb-10">
             <Text className="font-urbanist text-[24px] text-color-body">
-              Distância máxima
+              Distancia maxima
             </Text>
             <Text className="mt-1 font-urbanist text-[17px] text-[#D0D0D0]">
-              Escolha o melhor local para encontrar adversários.
+              Escolha o melhor local para encontrar adversarios.
             </Text>
 
             {temCoordenadas ? (
@@ -455,12 +370,11 @@ export default function FiltrosBusca() {
             ) : (
               <View className="mt-6 h-[120px] items-center justify-center rounded-2xl border border-[#4A4A4A] bg-[#343434] px-4">
                 <Text className="text-center font-urbanist text-[16px] text-[#D0D0D0]">
-                  O endereço do seu time ainda não tem coordenadas disponíveis.
+                  O endereco do seu time ainda nao tem coordenadas disponiveis.
                 </Text>
               </View>
             )}
           </View>
-
         </ScrollView>
 
         <View className="border-t border-[#4A4A4A] bg-[#333333] px-5 pb-6 pt-4">
