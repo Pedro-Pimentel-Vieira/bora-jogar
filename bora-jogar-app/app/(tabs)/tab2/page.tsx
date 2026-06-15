@@ -22,6 +22,10 @@ import { useTeam } from "@/context/teamContext";
 import { useAuth } from "@/context/authContext";
 import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
+import {
+  parseTeamAvailabilityParam,
+  TimeAvailabilityDay,
+} from "@/utils/teamAvailability";
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import Modal from "react-native-modal";
@@ -55,13 +59,12 @@ interface Time {
   Categoria?: string | null;
   modalidades?: Modalidade[];
   distanciaKm?: number | null;
+  disponibilidade?: TimeAvailabilityDay[];
 }
 
 interface AgendaResponse {
   diasComJogo?: DiaComJogo[];
 }
-
-type AgendaTimeMap = Record<number, DiaComJogo[]>;
 
 function obterHojeFormatado() {
   const hoje = new Date();
@@ -142,18 +145,33 @@ function normalizarTexto(value?: string | null) {
     .trim();
 }
 
-function getDiaDaSemana(dateValue: string | Date) {
-  const date = new Date(dateValue);
-  const dia = date.getDay();
-  const mapa = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
-  return mapa[dia] ?? "";
-}
+function disponibilidadeCombina(
+  disponibilidadeTime: TimeAvailabilityDay[] | undefined,
+  disponibilidadeFiltro: TimeAvailabilityDay[]
+) {
+  if (!disponibilidadeFiltro.length) {
+    return true;
+  }
 
-function getHoraMinuto(dateValue: string | Date) {
-  const date = new Date(dateValue);
-  const hora = String(date.getHours()).padStart(2, "0");
-  const minuto = String(date.getMinutes()).padStart(2, "0");
-  return `${hora}:${minuto}`;
+  const disponibilidadeNormalizada = Array.isArray(disponibilidadeTime)
+    ? disponibilidadeTime
+    : [];
+
+  return disponibilidadeFiltro.some((diaFiltro) => {
+    const diaTime = disponibilidadeNormalizada.find(
+      (item) => item.diaSemana === diaFiltro.diaSemana
+    );
+
+    if (!diaTime) {
+      return false;
+    }
+
+    return (
+      (diaFiltro.manha && diaTime.manha) ||
+      (diaFiltro.tarde && diaTime.tarde) ||
+      (diaFiltro.noite && diaTime.noite)
+    );
+  });
 }
 
 async function salvarTimeRecente(time: Time, idUsuario: number) {
@@ -189,8 +207,7 @@ async function carregarTimesRecentes(idUsuario: number) {
 export default function Buscar() {
   const searchParams = useLocalSearchParams<{
     busca?: string;
-    dias?: string;
-    horario?: string;
+    disponibilidade?: string;
     modalidade?: string;
     categoria?: string;
   }>();
@@ -201,7 +218,6 @@ export default function Buscar() {
   const [favoritos, setFavoritos] = useState<number[]>([]);
   const [busca, setBusca] = useState(getParamValue(searchParams.busca));
   const [times, setTimes] = useState<Time[]>([]);
-  const [agendasPorTime, setAgendasPorTime] = useState<AgendaTimeMap>({});
   const [loadingTimes, setLoadingTimes] = useState(false);
   const [salvandoFavorito, setSalvandoFavorito] = useState<number | null>(null);
   const [recentes, setRecentes] = useState<Time[]>([]);
@@ -225,31 +241,17 @@ export default function Buscar() {
   const recordingRef = useRef<Audio.Recording | null>(null);
   const abrirFiltrosAposLoadingRef = useRef(false);
 
-  const diasSelecionados = useMemo(() => {
-    return getParamValue(searchParams.dias)
-      .split(",")
-      .map((item) => item.trim().toLowerCase())
-      .filter(Boolean);
-  }, [searchParams.dias]);
-
-  const horarioFiltro = getParamValue(searchParams.horario);
+  const disponibilidadeFiltro = useMemo(
+    () => parseTeamAvailabilityParam(getParamValue(searchParams.disponibilidade)),
+    [searchParams.disponibilidade]
+  );
   const modalidadeFiltro = getParamValue(searchParams.modalidade);
   const categoriaFiltro = getParamValue(searchParams.categoria);
 
-  const horariosSelecionados = useMemo(() => {
-    return horarioFiltro
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
-  }, [horarioFiltro]);
-
   const filtrosAtivos =
-    diasSelecionados.length > 0 ||
-    horariosSelecionados.length > 0 ||
+    disponibilidadeFiltro.length > 0 ||
     !!modalidadeFiltro ||
     !!categoriaFiltro;
-  const precisaBuscarAgendas =
-    diasSelecionados.length > 0 || horariosSelecionados.length > 0;
 
   useEffect(() => {
     if (!team?.ID_time) return;
@@ -291,26 +293,6 @@ export default function Buscar() {
 
         setTimes(listaFiltrada);
 
-        if (!precisaBuscarAgendas) {
-          setAgendasPorTime({});
-          return;
-        }
-
-        const agendas = await Promise.all(
-          listaFiltrada.map(async (item) => {
-            try {
-              const agendaResponse = await api.get(`/time/agenda/${item.ID_time}`);
-              const agenda = agendaResponse.data as AgendaResponse;
-              return [item.ID_time, normalizarDiasComJogo(agenda.diasComJogo)] as const;
-            } catch {
-              return [item.ID_time, []] as const;
-            }
-          })
-        );
-
-        if (!ativo) return;
-
-        setAgendasPorTime(Object.fromEntries(agendas) as AgendaTimeMap);
       } catch (error) {
         console.log("Erro ao buscar times:", error);
       } finally {
@@ -327,7 +309,7 @@ export default function Buscar() {
     return () => {
       ativo = false;
     };
-  }, [precisaBuscarAgendas, team?.ID_time]);
+  }, [team?.ID_time]);
 
   useEffect(() => {
     async function buscarAgenda() {
@@ -541,35 +523,22 @@ export default function Buscar() {
           )
         : true;
 
-      const agenda = agendasPorTime[time.ID_time] ?? [];
-      const jogosAgenda = agenda.flatMap((dia) => dia.jogos ?? []);
-
-      const matchDias = diasSelecionados.length
-        ? jogosAgenda.some((jogo) =>
-            diasSelecionados.includes(getDiaDaSemana(jogo.dataHora ?? ""))
-          )
-        : true;
-
-      const matchHorario = horariosSelecionados.length
-        ? jogosAgenda.some((jogo) =>
-            horariosSelecionados.includes(getHoraMinuto(jogo.dataHora ?? ""))
-          )
-        : true;
+      const matchDisponibilidade = disponibilidadeCombina(
+        time.disponibilidade,
+        disponibilidadeFiltro
+      );
 
       return (
         matchBusca &&
         matchCategoria &&
         matchModalidade &&
-        matchDias &&
-        matchHorario
+        matchDisponibilidade
       );
     });
   }, [
-    agendasPorTime,
     busca,
     categoriaFiltro,
-    diasSelecionados,
-    horariosSelecionados,
+    disponibilidadeFiltro,
     modalidadeFiltro,
     times,
   ]);
@@ -613,6 +582,7 @@ export default function Buscar() {
         <Header
           titulo="Buscar Times"
           botaoDireita={
+<<<<<<< HEAD
             <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
               <TouchableOpacity onPress={toggleGravacao} disabled={carregandoIABusca}>
                 <Mic size={24} color={gravando ? "#ef4444" : brandColor} />
@@ -634,6 +604,29 @@ export default function Buscar() {
                 <SlidersHorizontal size={24} color={brandColor} />
               </TouchableOpacity>
             </View>
+=======
+            <TouchableOpacity
+              onPress={() =>
+                router.push({
+                  pathname: "/filtros-pesquisa",
+                  params: {
+                    ...(busca.trim() ? { busca: busca.trim() } : {}),
+                    ...(disponibilidadeFiltro.length
+                      ? {
+                          disponibilidade: getParamValue(
+                            searchParams.disponibilidade
+                          ),
+                        }
+                      : {}),
+                    ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
+                    ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
+                  },
+                })
+              }
+            >
+              <SlidersHorizontal size={24} color={brandColor} />
+            </TouchableOpacity>
+>>>>>>> feature/gemini
           }
         />
 

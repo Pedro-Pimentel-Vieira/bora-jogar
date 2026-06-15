@@ -1,9 +1,10 @@
 import Botao from "@/components/botao";
+import DisponibilidadeTimeInput from "@/components/disponibilidadeTimeInput";
 import Input from "@/components/input";
 import SelectInput from "@/components/selectInput";
 import Voltar from "@/components/voltar";
 import { Formik } from "formik";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   ScrollView,
@@ -21,6 +22,10 @@ import { Entypo, Feather } from "@expo/vector-icons";
 import api from "@/services/axios";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
+import {
+  TimeAvailabilityDay,
+  validateTeamAvailability,
+} from "@/utils/teamAvailability";
 
 function formatarTelefone(valor: string) {
   const numeros = valor.replace(/\D/g, "").slice(0, 11);
@@ -58,6 +63,16 @@ const validationSchema = Yup.object().shape({
 type DropdownItem = {
   label: string;
   value: number;
+};
+
+type ModalidadeResponse = {
+  ID_modalidade: number;
+  modalidade: string;
+};
+
+type CategoriaResponse = {
+  ID_categoria: number;
+  categoria: string;
 };
 
 type SedeItem = {
@@ -105,6 +120,8 @@ export default function CadastroTime() {
   const [selectedCategoria, setSelectedCategoria] = useState<number | null>(1);
   const [selectedSede, setSelectedSede] = useState<string | null>("Campo do time");
   const [logoTime, setLogoTime] = useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [disponibilidade, setDisponibilidade] = useState<TimeAvailabilityDay[]>([]);
+  const [mensagemErroDisponibilidade, setMensagemErroDisponibilidade] = useState("");
 
   const opcoesModalidade: DropdownItem[] = [
     { label: "Futebol de campo", value: 1 },
@@ -278,6 +295,17 @@ export default function CadastroTime() {
                   return;
                 }
 
+                const mensagemDisponibilidade =
+                  validateTeamAvailability(disponibilidade);
+
+                if (mensagemDisponibilidade) {
+                  setMensagemErroDisponibilidade(mensagemDisponibilidade);
+                  Alert.alert("Disponibilidade invalida", mensagemDisponibilidade);
+                  return;
+                }
+
+                setMensagemErroDisponibilidade("");
+
                 const payload = {
                   email: values.email,
                   telefone: values.telefone || undefined,
@@ -295,6 +323,7 @@ export default function CadastroTime() {
                   cidade: cidade || undefined,
                   estado: estado || undefined,
                   complemento: values.complemento || undefined,
+                  disponibilidade,
                 };
 
                 console.log("Payload cadastro:", payload);
@@ -358,6 +387,8 @@ export default function CadastroTime() {
                 setSelectedModalidade(1);
                 setSelectedCategoria(1);
                 setSelectedSede("Campo do time");
+                setDisponibilidade([]);
+                setMensagemErroDisponibilidade("");
 
                 router.replace("/login/logar");
               } catch (error: any) {
@@ -594,6 +625,20 @@ export default function CadastroTime() {
                   value={selectedCategoria as any}
                   onChange={setSelectedCategoria as any}
                   placeholder="Selecione a categoria"
+                />
+
+                <View className="mt-4" />
+
+                <DisponibilidadeTimeInput
+                  value={disponibilidade}
+                  onChange={(value) => {
+                    setDisponibilidade(value);
+                    if (mensagemErroDisponibilidade) {
+                      const proximaMensagem = validateTeamAvailability(value);
+                      setMensagemErroDisponibilidade(proximaMensagem ?? "");
+                    }
+                  }}
+                  errorMessage={mensagemErroDisponibilidade}
                 />
 
                 <View className="mt-4" />
