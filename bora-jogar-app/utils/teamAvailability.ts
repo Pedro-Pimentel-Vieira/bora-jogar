@@ -7,11 +7,11 @@ export type TimeAvailabilityDay = {
 
 export const WEEK_DAYS = [
   { key: "segunda", label: "Segunda" },
-  { key: "terca", label: "Terca" },
+  { key: "terca", label: "Terça" },
   { key: "quarta", label: "Quarta" },
   { key: "quinta", label: "Quinta" },
   { key: "sexta", label: "Sexta" },
-  { key: "sabado", label: "Sabado" },
+  { key: "sabado", label: "Sábado" },
   { key: "domingo", label: "Domingo" },
 ] as const;
 

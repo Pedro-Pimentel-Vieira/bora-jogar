@@ -81,6 +81,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="perfil/editarDisponibilidade"
+          options={{
+            title: "Editar disponibilidade",
+            href: null,
+          }}
+        />
+        <Tabs.Screen
           name="notificacoes/page"
           options={{
             title: "Notificações",

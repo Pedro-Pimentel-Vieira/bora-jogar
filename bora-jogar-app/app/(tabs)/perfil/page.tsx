@@ -96,9 +96,6 @@ export default function PainelDoTime() {
       ? `${cidade}, ${estado}`
       : (cidade ?? estado ?? null);
   const telefone = team?.telefone ?? null;
-  const disponibilidadeFormatada = formatTeamAvailability(
-    team?.disponibilidade ?? []
-  );
 
   const {
     data: resumo,
@@ -359,38 +356,6 @@ export default function PainelDoTime() {
             />
           </View>
 
-          <View className="mb-8">
-            <Text className="text-color-body font-urbanist font-bold text-xl mb-4">
-              Disponibilidade
-            </Text>
-
-            {disponibilidadeFormatada.length ? (
-              <View className="gap-2">
-                {disponibilidadeFormatada.map((item) => (
-                  <View
-                    key={item}
-                    style={{
-                      borderWidth: 1,
-                      borderColor: "#4F4F4F",
-                      borderRadius: 12,
-                      paddingHorizontal: 14,
-                      paddingVertical: 12,
-                      backgroundColor: "#2F3133",
-                    }}
-                  >
-                    <Text className="text-color-body font-urbanist text-sm">
-                      {item}
-                    </Text>
-                  </View>
-                ))}
-              </View>
-            ) : (
-              <Text className="text-color-body font-urbanist text-sm">
-                Disponibilidade não informada.
-              </Text>
-            )}
-          </View>
-
           {/* 5. Seção Jogadores */}
           <View className="mb-4">
             <Text className="text-color-body font-urbanist font-bold text-xl mb-4">
@@ -479,10 +444,7 @@ export default function PainelDoTime() {
               label="Editar disponibilidade"
               onPress={() =>
                 navegarComMenu(() =>
-                  Alert.alert(
-                    "Em breve",
-                    "A tela de editar disponibilidade ainda não está disponível."
-                  )
+                  router.push("/(tabs)/perfil/editarDisponibilidade" as any)
                 )
               }
             />
