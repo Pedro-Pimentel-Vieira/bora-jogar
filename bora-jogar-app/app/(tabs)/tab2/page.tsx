@@ -12,7 +12,7 @@ import {
   Text,
 } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { CalendarDays, Clock3, Mic, Search, SlidersHorizontal, Trophy, Users } from "lucide-react-native";
+import { CalendarDays, Mic, Search, SlidersHorizontal, Trophy, Users } from "lucide-react-native";
 import { Audio } from "expo-av";
 import * as FileSystem from "expo-file-system/legacy";
 import Header from "@/components/header";
@@ -24,6 +24,7 @@ import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import {
   parseTeamAvailabilityParam,
+  serializeTeamAvailability,
   TimeAvailabilityDay,
 } from "@/utils/teamAvailability";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -126,7 +127,7 @@ const MENSAGENS_BUSCA = [
   "Identificando modalidade...",
   "Verificando categoria...",
   "Checando os dias...",
-  "Ajustando o horário...",
+  "Verificando os períodos...",
   "Filtrando por localização...",
 ];
 
@@ -233,9 +234,8 @@ export default function Buscar() {
     busca: string | null;
     modalidade: string | null;
     categoria: string | null;
-    dias: string[] | null;
-    horario: string | null;
-  }>({ busca: null, modalidade: null, categoria: null, dias: null, horario: null });
+    disponibilidade: { dia: string; periodos: string[] }[] | null;
+  }>({ busca: null, modalidade: null, categoria: null, disponibilidade: null });
   const buscaAnimRef = useRef(new Animated.Value(0)).current;
   const rodarBuscaRef = useRef(new Animated.Value(0)).current;
   const recordingRef = useRef<Audio.Recording | null>(null);
@@ -421,14 +421,28 @@ export default function Buscar() {
     rodarBuscaRef.setValue(0);
   }
 
+  const ABREV_TO_DIA: Record<string, string> = {
+    seg: "segunda", ter: "terca", qua: "quarta",
+    qui: "quinta", sex: "sexta", sab: "sabado", dom: "domingo",
+  };
+
   function aplicarFiltrosIA() {
     setFiltrosIAVisiveis(false);
     if (filtrosIA.busca) setBusca(filtrosIA.busca);
+    let disponibilidade: string | undefined;
+    if (filtrosIA.disponibilidade?.length) {
+      const days: TimeAvailabilityDay[] = filtrosIA.disponibilidade.map(({ dia, periodos }) => ({
+        diaSemana: ABREV_TO_DIA[dia] ?? dia,
+        manha: periodos.includes("manha"),
+        tarde: periodos.includes("tarde"),
+        noite: periodos.includes("noite"),
+      }));
+      disponibilidade = serializeTeamAvailability(days);
+    }
     router.setParams({
       ...(filtrosIA.modalidade ? { modalidade: filtrosIA.modalidade } : { modalidade: undefined }),
       ...(filtrosIA.categoria ? { categoria: filtrosIA.categoria } : { categoria: undefined }),
-      ...(filtrosIA.dias?.length ? { dias: filtrosIA.dias.join(",") } : { dias: undefined }),
-      ...(filtrosIA.horario ? { horario: filtrosIA.horario } : { horario: undefined }),
+      ...(disponibilidade ? { disponibilidade } : { disponibilidade: undefined }),
     });
   }
 
@@ -494,8 +508,9 @@ export default function Buscar() {
         busca: filtros.busca ?? null,
         modalidade: filtros.modalidade ?? null,
         categoria: filtros.categoria ?? null,
-        dias: filtros.dias ? (Array.isArray(filtros.dias) ? filtros.dias : [filtros.dias]) : null,
-        horario: filtros.horario ?? null,
+        disponibilidade: Array.isArray(filtros.disponibilidade) && filtros.disponibilidade.length
+          ? filtros.disponibilidade
+          : null,
       });
       console.log('abrindo modal filtros');
       abrirFiltrosAposLoadingRef.current = true;
@@ -582,27 +597,32 @@ export default function Buscar() {
         <Header
           titulo="Buscar Times"
           botaoDireita={
-            <TouchableOpacity
-              onPress={() =>
-                router.push({
-                  pathname: "/filtros-pesquisa",
-                  params: {
-                    ...(busca.trim() ? { busca: busca.trim() } : {}),
-                    ...(disponibilidadeFiltro.length
-                      ? {
-                          disponibilidade: getParamValue(
-                            searchParams.disponibilidade
-                          ),
-                        }
-                      : {}),
-                    ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
-                    ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
-                  },
-                })
-              }
-            >
-              <SlidersHorizontal size={24} color={brandColor} />
-            </TouchableOpacity>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 16 }}>
+              <TouchableOpacity onPress={toggleGravacao} disabled={carregandoIABusca}>
+                <Mic size={24} color={gravando ? "#ef4444" : brandColor} />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() =>
+                  router.push({
+                    pathname: "/filtros-pesquisa",
+                    params: {
+                      ...(busca.trim() ? { busca: busca.trim() } : {}),
+                      ...(disponibilidadeFiltro.length
+                        ? {
+                            disponibilidade: getParamValue(
+                              searchParams.disponibilidade
+                            ),
+                          }
+                        : {}),
+                      ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
+                      ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
+                    },
+                  })
+                }
+              >
+                <SlidersHorizontal size={24} color={brandColor} />
+              </TouchableOpacity>
+            </View>
           }
         />
 
@@ -905,7 +925,7 @@ export default function Buscar() {
             Filtros identificados
           </Text>
 
-          {!filtrosIA.busca && !filtrosIA.modalidade && !filtrosIA.categoria && !filtrosIA.dias && !filtrosIA.horario ? (
+          {!filtrosIA.busca && !filtrosIA.modalidade && !filtrosIA.categoria && !filtrosIA.disponibilidade?.length ? (
             <Text style={{ color: "#aaa", fontSize: 15, textAlign: "center", marginBottom: 24 }}>
               Nenhum filtro identificado
             </Text>
@@ -929,20 +949,16 @@ export default function Buscar() {
                   <Text style={{ color: "#fff", fontSize: 15, flex: 1 }}>Categoria: {filtrosIA.categoria}</Text>
                 </View>
               ) : null}
-              {filtrosIA.dias?.length ? (
-                <View style={{ backgroundColor: "#3a3a3a", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <CalendarDays size={18} color={brandColor} />
+              {filtrosIA.disponibilidade?.length ? (
+                <View style={{ backgroundColor: "#3a3a3a", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "flex-start", gap: 10 }}>
+                  <CalendarDays size={18} color={brandColor} style={{ marginTop: 2 }} />
                   <Text style={{ color: "#fff", fontSize: 15, flex: 1 }}>
-                    {"Dias: " + filtrosIA.dias.map((d) => (
-                      { seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" }[d] ?? d
-                    )).join(", ")}
+                    {filtrosIA.disponibilidade.map(({ dia, periodos }) => {
+                      const diaLabel = ({ seg: "Segunda", ter: "Terça", qua: "Quarta", qui: "Quinta", sex: "Sexta", sab: "Sábado", dom: "Domingo" } as Record<string, string>)[dia] ?? dia;
+                      const periodosLabel = periodos.map((p) => ({ manha: "Manhã", tarde: "Tarde", noite: "Noite" } as Record<string, string>)[p] ?? p).join(", ");
+                      return `${diaLabel}: ${periodosLabel}`;
+                    }).join("\n")}
                   </Text>
-                </View>
-              ) : null}
-              {filtrosIA.horario ? (
-                <View style={{ backgroundColor: "#3a3a3a", borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, flexDirection: "row", alignItems: "center", gap: 10 }}>
-                  <Clock3 size={18} color={brandColor} />
-                  <Text style={{ color: "#fff", fontSize: 15, flex: 1 }}>Horário: {filtrosIA.horario}</Text>
                 </View>
               ) : null}
             </View>
