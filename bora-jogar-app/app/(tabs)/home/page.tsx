@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
-import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Image, ActivityIndicator } from "react-native";
+import { View, Text, TouchableOpacity, ScrollView, KeyboardAvoidingView, Platform, Image, ActivityIndicator, RefreshControl } from "react-native";
 import Feather from '@expo/vector-icons/Feather';
 import ProximoJogo from "@/components/home/proximoJogo";
 import { FontAwesome } from "@expo/vector-icons";
@@ -42,9 +42,10 @@ export default function TelaInicial() {
     const [loadingTimes, setLoadingTimes] = useState(false);
     const [indexTimeAtual, setIndexTimeAtual] = useState(0);
     const [scrollHabilitado, setScrollHabilitado] = useState(true);
-    useEffect(() => {
-        async function buscarTimes() {
-            try {
+    const [refreshing, setRefreshing] = useState(false);
+
+    const buscarTimes = useCallback(async () => {
+        try {
             setLoadingTimes(true);
 
             const params =
@@ -64,17 +65,30 @@ export default function TelaInicial() {
             );
 
             setTimesAdversarios(listaFiltrada);
-            } catch (error) {
+        } catch (error) {
             console.log("Erro ao buscar times:", error);
-            } finally {
+        } finally {
             setLoadingTimes(false);
-            }
         }
+    }, [team?.coordenadas, team?.raio, team?.ID_time]);
 
+    useEffect(() => {
         if (team?.ID_time) {
             buscarTimes();
         }
-        }, [team?.ID_time, team?.coordenadas, team?.raio]);
+    }, [team?.ID_time, buscarTimes]);
+
+    async function onRefresh() {
+        setRefreshing(true);
+        try {
+            await Promise.all([
+                user?.ID_usuario ? fetchTeamResumo(user.ID_usuario) : Promise.resolve(),
+                team?.ID_time ? buscarTimes() : Promise.resolve(),
+            ]);
+        } finally {
+            setRefreshing(false);
+        }
+    }
 
     useFocusEffect(
         useCallback(() => {
@@ -136,6 +150,14 @@ export default function TelaInicial() {
                 contentContainerStyle={{ flexGrow: 1 }}
                 showsVerticalScrollIndicator={true}
                 showsHorizontalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#16a34a"
+                        colors={["#16a34a"]}
+                    />
+                }
                 >
                 <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}>
                     {/* Topo com logo, nome do time e notificações */}

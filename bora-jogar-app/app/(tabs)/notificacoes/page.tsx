@@ -1,4 +1,4 @@
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { useEffect, useState } from "react";
 import api from "@/services/axios";
 import { useAuth } from "@/context/authContext";
@@ -74,6 +74,7 @@ export default function TelaNotificacoes() {
     const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [notificacoes, setNotificacoes] = useState<Notificacao[]>([]);
+    const [refreshing, setRefreshing] = useState(false);
 
     async function carregarNotificacoes() {
         if (!user.ID_usuario) return;
@@ -111,6 +112,12 @@ export default function TelaNotificacoes() {
         }
     }, [user.ID_usuario]);
 
+    async function onRefresh() {
+        setRefreshing(true);
+        await carregarNotificacoes();
+        setRefreshing(false);
+    }
+
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
         <View className='flex-1 bg-[#333333]'>
@@ -126,7 +133,18 @@ export default function TelaNotificacoes() {
             />
 
             {/* Lista de notificações */}
-            <ScrollView className='flex-1 px-4 pt-4' showsVerticalScrollIndicator={false}>
+            <ScrollView
+                className='flex-1 px-4 pt-4'
+                showsVerticalScrollIndicator={false}
+                refreshControl={
+                    <RefreshControl
+                        refreshing={refreshing}
+                        onRefresh={onRefresh}
+                        tintColor="#16a34a"
+                        colors={["#16a34a"]}
+                    />
+                }
+            >
                 {notificacoes && notificacoes.length > 0 ? (
                     notificacoes.map((notificacao) => (
                         <BlocoNotificacao key={notificacao.ID_notificacao} notificacao={notificacao} />

@@ -4,13 +4,14 @@ import UltimoJogo from "@/components/home/ultimoJogo";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import { router } from "expo-router";
-import { useEffect } from "react";
-import { ScrollView, Text, TouchableOpacity, View } from "react-native";
+import { useEffect, useState } from "react";
+import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function TelaConvites() {
 	const { user } = useAuth();
 	const { team, fetchTeamResumo } = useTeam();
+	const [refreshing, setRefreshing] = useState(false);
 
 	const obterFotoTime = (time: {
 		anexo?: { public_url?: string | null } | null;
@@ -25,6 +26,16 @@ export default function TelaConvites() {
 			fetchTeamResumo(user.ID_usuario);
 		}
 	}, [user?.ID_usuario, team, fetchTeamResumo]);
+
+	async function onRefresh() {
+		if (!user?.ID_usuario) return;
+		setRefreshing(true);
+		try {
+			await fetchTeamResumo(user.ID_usuario);
+		} finally {
+			setRefreshing(false);
+		}
+	}
 
 	const convitesPendentes = team?.convitesPendentes ?? [];
 
@@ -47,6 +58,14 @@ export default function TelaConvites() {
 					className="flex-1 px-4 pt-3"
 					showsVerticalScrollIndicator={false}
 					contentContainerStyle={{ paddingBottom: 20 }}
+					refreshControl={
+						<RefreshControl
+							refreshing={refreshing}
+							onRefresh={onRefresh}
+							tintColor="#16a34a"
+							colors={["#16a34a"]}
+						/>
+					}
 				>
 					{convitesPendentes.length > 0 ? (
 						convitesPendentes.map((convite) => (

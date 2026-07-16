@@ -10,6 +10,7 @@ import {
   Pressable,
   Alert,
   TouchableWithoutFeedback,
+  RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
@@ -49,6 +50,7 @@ export default function PainelDoTime() {
   const [menuAberto, setMenuAberto] = useState(false);
   const [modalExcluirVisivel, setModalExcluirVisivel] = useState(false);
   const [excluindoConta, setExcluindoConta] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   function fecharMenu() {
     setMenuAberto(false);
@@ -156,6 +158,19 @@ export default function PainelDoTime() {
     }, [user?.ID_usuario, idTime, fetchTeamResumo, refetchResumo, refetchJogadores])
   );
 
+  async function onRefresh() {
+    setRefreshing(true);
+    try {
+      await Promise.all([
+        user?.ID_usuario ? fetchTeamResumo(user.ID_usuario) : Promise.resolve(),
+        refetchResumo(),
+        refetchJogadores(),
+      ]);
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   if (loadingTeam) {
     return (
       <View
@@ -184,6 +199,14 @@ export default function PainelDoTime() {
           paddingBottom: 32,
         }}
         showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor="#16a34a"
+            colors={["#16a34a"]}
+          />
+        }
       >
           {/* 1. Header */}
           <View className="flex-row items-center justify-between">
