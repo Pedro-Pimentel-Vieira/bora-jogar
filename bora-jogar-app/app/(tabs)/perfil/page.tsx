@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, useLocalSearchParams } from "expo-router";
 import { useFocusEffect } from "expo-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, EyeOff, MapPin, Phone, MoreVertical } from "lucide-react-native";
 import { FontAwesome } from "@expo/vector-icons";
 
@@ -45,6 +45,7 @@ export default function PainelDoTime() {
   const { user, signOut } = useAuth();
   const { team, loading: loadingTeam, fetchTeamResumo } = useTeam();
   const { brandColor } = useTheme();
+  const queryClient = useQueryClient();
 
   const [mostrarSaldo, setMostrarSaldo] = useState(true);
   const [menuAberto, setMenuAberto] = useState(false);
@@ -87,6 +88,36 @@ export default function PainelDoTime() {
     } catch (error) {
       console.log("Erro ao sair da conta:", error);
       Alert.alert("Erro", "Não foi possível sair da conta.");
+    }
+  }
+
+  function confirmarRemocao(idJogador: number) {
+    Alert.alert(
+      "Remover jogador?",
+      "Tem certeza que deseja remover este jogador do time?",
+      [
+        { text: "Cancelar", style: "cancel" },
+        {
+          text: "Confirmar",
+          style: "destructive",
+          onPress: () => void removerJogador(idJogador),
+        },
+      ]
+    );
+  }
+
+  async function removerJogador(idJogador: number) {
+    if (!idTime) return;
+
+    try {
+      await api.delete(`/time/${idTime}/jogador/${idJogador}`);
+      queryClient.setQueryData<JogadorData[]>(
+        ["perfil-jogadores", idTime],
+        (prev) => (prev ?? []).filter((j) => j.ID_jogador !== idJogador)
+      );
+    } catch (error) {
+      console.log("Erro ao remover jogador:", error);
+      Alert.alert("Erro", "Não foi possível remover o jogador. Tente novamente.");
     }
   }
 
@@ -400,7 +431,14 @@ export default function PainelDoTime() {
             ) : (
               <View className="gap-2">
                 {jogadores.map((jogador, index) => (
-                  <BlocoJogador key={jogador.ID_jogador || index} jogador={jogador} />
+                  <BlocoJogador
+                    key={jogador.ID_jogador || index}
+                    jogador={jogador}
+                    onPress={() =>
+                      router.push(`/(tabs)/perfil/jogador/${jogador.ID_jogador}` as any)
+                    }
+                    onDelete={() => confirmarRemocao(jogador.ID_jogador)}
+                  />
                 ))}
               </View>
             )}

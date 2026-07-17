@@ -81,6 +81,13 @@ export default function TabLayout() {
           }}
         />
         <Tabs.Screen
+          name="perfil/jogador/[id]"
+          options={{
+            title: "Dados do jogador",
+            href: null,
+          }}
+        />
+        <Tabs.Screen
           name="perfil/editarDisponibilidade"
           options={{
             title: "Editar disponibilidade",

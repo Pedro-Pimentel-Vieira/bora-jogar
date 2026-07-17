@@ -1,6 +1,7 @@
 import React from "react";
-import { View, Text, Image } from "react-native";
+import { View, Text, Image, TouchableOpacity } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
+import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 
 export interface JogadorData {
 	ID_jogador: number;
@@ -12,11 +13,18 @@ export interface JogadorData {
 
 interface BlocoJogadorProps {
 	jogador: JogadorData;
+	onPress?: () => void;
+	onDelete?: () => void;
 }
 
-export default function BlocoJogador({ jogador }: BlocoJogadorProps) {
+export default function BlocoJogador({ jogador, onPress, onDelete }: BlocoJogadorProps) {
 	return (
-		<View className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl px-4 py-3 mb-2 flex-row items-center">
+		<TouchableOpacity
+			onPress={onPress}
+			disabled={!onPress}
+			activeOpacity={onPress ? 0.7 : 1}
+			className="bg-[#3A3A3A] border border-[#4A4A4A] rounded-xl px-4 py-3 mb-2 flex-row items-center"
+		>
 			{jogador.foto ? (
 				<Image
 					source={{ uri: jogador.foto }}
@@ -28,7 +36,7 @@ export default function BlocoJogador({ jogador }: BlocoJogadorProps) {
 					<Ionicons name="person" size={24} color="#888" />
 				</View>
 			)}
-			
+
 			<View className="flex-1 justify-center">
 				<Text className="text-white font-urbanist  text-base" numberOfLines={1}>
 					{jogador.NM_jogador} {jogador.sobrenome}
@@ -39,6 +47,18 @@ export default function BlocoJogador({ jogador }: BlocoJogadorProps) {
 					</Text>
 				)}
 			</View>
-		</View>
+
+			{onDelete && (
+				<TouchableOpacity
+					onPress={onDelete}
+					hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+					accessibilityRole="button"
+					accessibilityLabel="Remover jogador do time"
+					className="ml-2 pl-2"
+				>
+					<MaterialIcons name="delete" size={22} color="#EC6A5F" />
+				</TouchableOpacity>
+			)}
+		</TouchableOpacity>
 	);
 }
