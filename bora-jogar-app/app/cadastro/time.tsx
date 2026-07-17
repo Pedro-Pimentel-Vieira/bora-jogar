@@ -16,16 +16,59 @@ import {
   Animated,
   Alert,
   Image,
+  Modal,
 } from "react-native";
 import * as Yup from "yup";
 import { Entypo, Feather } from "@expo/vector-icons";
 import api from "@/services/axios";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
+import ColorPicker, {
+  Panel3,
+  BrightnessSlider,
+  Preview,
+} from "reanimated-color-picker";
 import {
   TimeAvailabilityDay,
   validateTeamAvailability,
 } from "@/utils/teamAvailability";
+
+type CampoCor = "cor1" | "cor2";
+
+function CampoCor({
+  label,
+  valor,
+  onPress,
+}: Readonly<{ label: string; valor: string; onPress: () => void }>) {
+  return (
+    <View className="w-full">
+      <Text className="text-sm font-extralight text-color-body mb-1 font-urbanist">
+        {label}
+      </Text>
+
+      <TouchableOpacity
+        onPress={onPress}
+        className="flex-row items-center rounded-lg px-4 py-3"
+        style={{ borderWidth: 2, borderColor: "#4F4F4F", gap: 12 }}
+      >
+        <View
+          style={{
+            width: 28,
+            height: 28,
+            borderRadius: 14,
+            backgroundColor: valor || "#FFFFFF",
+            borderWidth: 2,
+            borderColor: "#4F4F4F",
+          }}
+        />
+        <Text className="text-color-body font-urbanist">
+          {valor ? valor.toUpperCase() : "Selecione uma cor"}
+        </Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
 
 function formatarTelefone(valor: string) {
   const numeros = valor.replace(/\D/g, "").slice(0, 11);
@@ -96,8 +139,6 @@ export default function CadastroTime() {
   const scrollY = useRef(new Animated.Value(0)).current;
 
   const patronoRef = useRef<TextInput>(null);
-  const cor1Ref = useRef<TextInput>(null);
-  const cor2Ref = useRef<TextInput>(null);
   const cepRef = useRef<TextInput>(null);
   const numeroRef = useRef<TextInput>(null);
   const complementoRef = useRef<TextInput>(null);
@@ -122,6 +163,9 @@ export default function CadastroTime() {
   const [logoTime, setLogoTime] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [disponibilidade, setDisponibilidade] = useState<TimeAvailabilityDay[]>([]);
   const [mensagemErroDisponibilidade, setMensagemErroDisponibilidade] = useState("");
+
+  const [modalCorVisivel, setModalCorVisivel] = useState(false);
+  const [campoCorEditando, setCampoCorEditando] = useState<CampoCor>("cor1");
 
   const opcoesModalidade: DropdownItem[] = [
     { label: "Futebol de campo", value: 1 },
@@ -421,7 +465,15 @@ export default function CadastroTime() {
               }
             }}
           >
-            {({ handleChange, handleBlur, handleSubmit, values, errors, touched }) => (
+            {({
+            handleChange,
+            handleBlur,
+            handleSubmit,
+            values,
+            errors,
+            touched,
+            setFieldValue,
+          }) => (
               <View className="w-full mt-8 flex flex-col">
                 <Input
                   label="Time"
@@ -450,7 +502,7 @@ export default function CadastroTime() {
                   value={values.patrono}
                   enterKeyHint="next"
                   returnKeyType="next"
-                  onSubmitEditing={() => cor1Ref.current?.focus()}
+                  onSubmitEditing={() => cepRef.current?.focus()}
                 />
                 {errors.patrono && touched.patrono && (
                   <Text className="text-red-500">{errors.patrono}</Text>
@@ -458,17 +510,13 @@ export default function CadastroTime() {
 
                 <View className="mt-4" />
 
-                <Input
-                  ref={cor1Ref}
+                <CampoCor
                   label="Cor predominante 1"
-                  semMargem={true}
-                  placeholder="Insira a cor 1 do uniforme"
-                  onChangeText={handleChange("cor1")}
-                  onBlur={handleBlur("cor1")}
-                  value={values.cor1}
-                  enterKeyHint="next"
-                  returnKeyType="next"
-                  onSubmitEditing={() => cor2Ref.current?.focus()}
+                  valor={values.cor1}
+                  onPress={() => {
+                    setCampoCorEditando("cor1");
+                    setModalCorVisivel(true);
+                  }}
                 />
                 {errors.cor1 && touched.cor1 && (
                   <Text className="text-red-500">{errors.cor1}</Text>
@@ -476,21 +524,87 @@ export default function CadastroTime() {
 
                 <View className="mt-4" />
 
-                <Input
-                  ref={cor2Ref}
+                <CampoCor
                   label="Cor predominante 2"
-                  semMargem={true}
-                  placeholder="Insira a cor 2 do uniforme"
-                  onChangeText={handleChange("cor2")}
-                  onBlur={handleBlur("cor2")}
-                  value={values.cor2}
-                  enterKeyHint="next"
-                  returnKeyType="next"
-                  onSubmitEditing={() => cepRef.current?.focus()}
+                  valor={values.cor2}
+                  onPress={() => {
+                    setCampoCorEditando("cor2");
+                    setModalCorVisivel(true);
+                  }}
                 />
                 {errors.cor2 && touched.cor2 && (
                   <Text className="text-red-500">{errors.cor2}</Text>
                 )}
+
+                <Modal
+                  visible={modalCorVisivel}
+                  transparent
+                  animationType="slide"
+                  onRequestClose={() => setModalCorVisivel(false)}
+                >
+                  <GestureHandlerRootView
+                    style={{
+                      flex: 1,
+                      justifyContent: "flex-end",
+                      backgroundColor: "rgba(0,0,0,0.5)",
+                    }}
+                  >
+                    <View
+                      style={{
+                        backgroundColor: "#333333",
+                        borderTopLeftRadius: 20,
+                        borderTopRightRadius: 20,
+                        padding: 24,
+                      }}
+                    >
+                      <Text className="text-color-body font-urbanist text-lg font-medium mb-4 text-center">
+                        {campoCorEditando === "cor1"
+                          ? "Cor predominante 1"
+                          : "Cor predominante 2"}
+                      </Text>
+
+                      <ColorPicker
+                        value={values[campoCorEditando] || "#FFFFFF"}
+                        onChangeJS={(cor) =>
+                          setFieldValue(campoCorEditando, cor.hex)
+                        }
+                        style={{ width: "100%" }}
+                      >
+                        <Panel3
+                          centerChannel="saturation"
+                          style={{
+                            width: "100%",
+                            aspectRatio: 1,
+                            borderRadius: 200,
+                            alignSelf: "center",
+                          }}
+                        />
+
+                        <View style={{ marginTop: 20 }} />
+
+                        <BrightnessSlider
+                          style={{ height: 24, borderRadius: 12 }}
+                        />
+
+                        <View style={{ marginTop: 16 }} />
+
+                        <Preview
+                          colorFormat="hex"
+                          style={{ height: 44, borderRadius: 10 }}
+                        />
+                      </ColorPicker>
+
+                      <View style={{ marginTop: 24 }} />
+
+                      <Botao
+                        texto="Fechar"
+                        variant="primary"
+                        estaSubmetendo={false}
+                        onPress={() => setModalCorVisivel(false)}
+                      />
+                    </View>
+                  </GestureHandlerRootView>
+                </Modal>
 
                 <View className="mt-4" />
 
