@@ -15,6 +15,7 @@ import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { Feather, FontAwesome } from "@expo/vector-icons";
 import * as Yup from "yup";
+import { Masks, useMaskedInputProps } from "react-native-mask-input";
 
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
@@ -99,6 +100,12 @@ export default function AdicionarJogador() {
   const numeroCamisaRef = useRef<TextInput>(null);
 
   const fotoExibida = imagemTemporaria?.uri ?? null;
+
+  const cpfMaskedProps = useMaskedInputProps({
+    value: cpf,
+    onChangeText: setCpf,
+    mask: Masks.BRL_CPF,
+  });
 
   function voltarParaPerfil(atualizou = false) {
     if (atualizou) {
@@ -192,6 +199,7 @@ export default function AdicionarJogador() {
     const partes = nome.trim().split(/\s+/);
     const NM_jogador = partes[0];
     const sobrenome = partes.slice(1).join(" ") || "";
+    const cpfLimpo = cpf.replace(/\D/g, "");
 
     try {
       setSalvando(true);
@@ -208,7 +216,7 @@ export default function AdicionarJogador() {
         NM_jogador,
         sobrenome,
         email: email.trim(),
-        ...(cpf.trim() ? { cpf: cpf.trim() } : {}),
+        ...(cpfLimpo ? { cpf: cpfLimpo } : {}),
         ...(instagram.trim() ? { URL_instagram: instagram.trim() } : {}),
         ...(posicao.trim() ? { posicao: posicao.trim() } : {}),
         DT_nascimento: dataConvertida.toISOString(),
@@ -422,9 +430,8 @@ export default function AdicionarJogador() {
             ref={cpfRef}
             label="CPF"
             semMargem
-            placeholder="CPF do jogador"
-            value={cpf}
-            onChangeText={setCpf}
+            {...cpfMaskedProps}
+            placeholder="000.000.000-00"
             keyboardType="numeric"
             enterKeyHint="next"
             returnKeyType="next"
