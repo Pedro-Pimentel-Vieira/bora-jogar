@@ -180,6 +180,9 @@ export default function AdicionarJogador() {
         setErros(novosErros);
         return;
       }
+      console.error("[AdicionarJogador] Erro inesperado na validação:", err);
+      mostrarErro("Erro", "Não foi possível validar os dados do formulário.");
+      return;
     }
 
     if (!team?.ID_time) {
