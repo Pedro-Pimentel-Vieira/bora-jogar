@@ -29,6 +29,7 @@ interface MatchesProps {
   readonly indexAtual: number;
   readonly onLike: () => void;
   readonly onDislike: () => void;
+  readonly onFilterPress?: () => void;
   readonly onSwipeStateChange?: (isSwiping: boolean) => void;
 }
 
@@ -40,6 +41,7 @@ export default function Matches({
   indexAtual,
   onLike,
   onDislike,
+  onFilterPress,
   onSwipeStateChange,
 }: MatchesProps) {
   const timeAtual = times[indexAtual];
@@ -135,7 +137,7 @@ export default function Matches({
           <Text className="text-color-body font-urbanist font-bold text-xl">
             Encontrar adversários
           </Text>
-          <TouchableOpacity onPress={() => {}}>
+          <TouchableOpacity onPress={onFilterPress}>
             <Filtro />
           </TouchableOpacity>
         </View>
@@ -155,7 +157,7 @@ export default function Matches({
         <Text className="text-color-body font-urbanist font-bold text-xl">
           Encontrar adversários
         </Text>
-        <TouchableOpacity onPress={() => {}}>
+        <TouchableOpacity onPress={onFilterPress}>
           <Filtro />
         </TouchableOpacity>
       </View>

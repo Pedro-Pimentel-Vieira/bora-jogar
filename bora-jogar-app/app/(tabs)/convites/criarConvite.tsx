@@ -268,7 +268,8 @@ export default function TelaCriarConvite() {
           animationType="fade"
           onRequestClose={() => setModalEditarVisivel(false)}
         >
-          <View
+          <Pressable
+            onPress={() => setModalEditarVisivel(false)}
             style={{
               flex: 1,
               backgroundColor: "rgba(0,0,0,0.5)",
@@ -277,14 +278,13 @@ export default function TelaCriarConvite() {
               padding: 20,
             }}
           >
-            <ScrollView
-              style={{ width: "100%", maxHeight: "95%" }}
-              contentContainerStyle={{
-                flexGrow: 1,
+            <Pressable
+              onPress={() => {}}
+              style={{
+                width: "100%",
                 justifyContent: "center",
                 alignItems: "center",
               }}
-              showsVerticalScrollIndicator={false}
             >
               <View
                 style={{
@@ -295,7 +295,7 @@ export default function TelaCriarConvite() {
                   padding: 20,
                   width: "100%",
                   maxWidth: 420,
-                  maxHeight: "92%",
+                  position: "relative",
                 }}
               >
                 <Text
@@ -352,24 +352,6 @@ export default function TelaCriarConvite() {
                       }}
                     />
                   </Pressable>
-                  {calendarioAberto && (
-                    <View
-                      style={{
-                        borderWidth: 2,
-                        borderColor: "#4F4F4F",
-                        borderRadius: 12,
-                        overflow: "hidden",
-                        marginTop: 8,
-                      }}
-                    >
-                      <CalendarioJogos
-                        dataSelecionada={dataEdicao}
-                        onSelecionarData={setDataEdicao}
-                        textoBotao="OK"
-                        onPressConfirmar={() => setCalendarioAberto(false)}
-                      />
-                    </View>
-                  )}
                 </View>
 
                 <View className="mb-4">
@@ -611,9 +593,47 @@ export default function TelaCriarConvite() {
                     </TouchableOpacity>
                   </View>
                 </View>
+
+                {calendarioAberto ? (
+                  <Pressable
+                    onPress={() => setCalendarioAberto(false)}
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      backgroundColor: "rgba(0,0,0,0.45)",
+                      justifyContent: "center",
+                      alignItems: "center",
+                      padding: 16,
+                      borderRadius: 12,
+                      zIndex: 30,
+                    }}
+                  >
+                    <Pressable
+                      onPress={() => {}}
+                      style={{
+                        width: "100%",
+                        borderWidth: 2,
+                        borderColor: "#4F4F4F",
+                        borderRadius: 12,
+                        overflow: "hidden",
+                        backgroundColor: "#333333",
+                      }}
+                    >
+                      <CalendarioJogos
+                        dataSelecionada={dataEdicao}
+                        onSelecionarData={setDataEdicao}
+                        textoBotao="OK"
+                        onPressConfirmar={() => setCalendarioAberto(false)}
+                      />
+                    </Pressable>
+                  </Pressable>
+                ) : null}
               </View>
-            </ScrollView>
-          </View>
+            </Pressable>
+          </Pressable>
         </Modal>
       </View>
     </SafeAreaView>

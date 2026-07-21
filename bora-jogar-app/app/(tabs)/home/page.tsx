@@ -9,13 +9,15 @@ import Matches from "@/components/home/match";
 import UltimoJogo from "@/components/home/ultimoJogo";
 import ConviteParaRegistrar from "@/components/home/conviteParaRegistrar";
 import ConfirmarRegistro from "@/components/home/confirmarRegistro";
-import { router, useFocusEffect } from "expo-router";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import { useTheme } from "@/context/themeContext";
 import api from "@/services/axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useNavigation } from "expo-router";
+import { parseTeamAvailabilityParam, serializeTeamAvailability, TimeAvailabilityDay } from "@/utils/teamAvailability";
+import Modal from "react-native-modal";
 
 interface Anexo {
   id: number;
@@ -28,13 +30,73 @@ interface TimeItem {
   Anexo?: Anexo | null;
   anexo?: Anexo | null;
   totalPartidas?: number;
+  totalJogadores?: number;
+  endereco?: string;
+  categoria?: Array<{
+    ID_categoria: number;
+    categoria: string;
+  }>;
+  modalidades?: Array<{
+    ID_modalidade: number;
+    modalidade: string;
+  }>;
+  disponibilidade?: TimeAvailabilityDay[];
+  Categoria?: string | null;
   distanciaKm?: number | null;
+}
+
+function getParamValue(value?: string | string[]) {
+    if (Array.isArray(value)) return value[0] ?? "";
+    return value ?? "";
+}
+
+function normalizarTexto(value?: string | null) {
+    return (value ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .trim();
+}
+
+function disponibilidadeCombina(
+    disponibilidadeTime: TimeAvailabilityDay[] | undefined,
+    disponibilidadeFiltro: TimeAvailabilityDay[]
+) {
+    if (!disponibilidadeFiltro.length) {
+        return true;
+    }
+
+    const disponibilidadeNormalizada = Array.isArray(disponibilidadeTime)
+        ? disponibilidadeTime
+        : [];
+
+    return disponibilidadeFiltro.some((diaFiltro) => {
+        const diaTime = disponibilidadeNormalizada.find(
+            (item) => item.diaSemana === diaFiltro.diaSemana
+        );
+
+        if (!diaTime) {
+            return false;
+        }
+
+        return (
+            (diaFiltro.manha && diaTime.manha) ||
+            (diaFiltro.tarde && diaTime.tarde) ||
+            (diaFiltro.noite && diaTime.noite)
+        );
+    });
 }
 
 // Tela inicial para a pessoa ir para o login ou cadastro
 // Será, posteriormente, adicionado um if logado para mandar a pessoa pra home
 export default function TelaInicial() {
     const navigation = useNavigation();
+    const searchParams = useLocalSearchParams<{
+        busca?: string;
+        disponibilidade?: string;
+        modalidade?: string;
+        categoria?: string;
+    }>();
     const { user, token, loading: authLoading } = useAuth();
     const { team, loading, fetchTeamResumo } = useTeam();
     const { setBrandColor, brandColor } = useTheme();
@@ -43,6 +105,14 @@ export default function TelaInicial() {
     const [indexTimeAtual, setIndexTimeAtual] = useState(0);
     const [scrollHabilitado, setScrollHabilitado] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
+    const [timeCurtido, setTimeCurtido] = useState<TimeItem | null>(null);
+    const [favoritos, setFavoritos] = useState<number[]>([]);
+    const buscaFiltro = getParamValue(searchParams.busca);
+    const modalidadeFiltro = getParamValue(searchParams.modalidade);
+    const categoriaFiltro = getParamValue(searchParams.categoria);
+    const disponibilidadeFiltro = parseTeamAvailabilityParam(
+        getParamValue(searchParams.disponibilidade)
+    );
 
     const buscarTimes = useCallback(async () => {
         try {
@@ -78,6 +148,15 @@ export default function TelaInicial() {
         }
     }, [team?.ID_time, buscarTimes]);
 
+    useEffect(() => {
+        const idsFavoritos = (team?.favoritos ?? []).map((item) => item.ID_time);
+        setFavoritos(idsFavoritos);
+    }, [team?.favoritos]);
+
+    useEffect(() => {
+        setIndexTimeAtual(0);
+    }, [buscaFiltro, modalidadeFiltro, categoriaFiltro, searchParams.disponibilidade, timesAdversarios.length]);
+
     async function onRefresh() {
         setRefreshing(true);
         try {
@@ -101,12 +180,61 @@ export default function TelaInicial() {
     );
 
     function proximoTime() {
-        if (!timesAdversarios.length) return;
+        if (!timesFiltrados.length) return;
 
         setIndexTimeAtual((prev) => {
-            if (prev >= timesAdversarios.length - 1) return 0;
+            if (prev >= timesFiltrados.length - 1) return 0;
             return prev + 1;
         });
+        }
+
+        function formatarEndereco(endereco?: string) {
+            if (!endereco) return "Local nao informado";
+            return endereco;
+        }
+
+        function abrirCriacaoConvite(time: TimeItem) {
+            router.push({
+                pathname: "/(tabs)/convites/criarConvite",
+                params: {
+                    idTime: String(time.ID_time),
+                    nomeTime: time.NM_time,
+                    fotoTime: time.anexo?.public_url ?? time.Anexo?.public_url ?? "",
+                    localizacao: formatarEndereco(time.endereco),
+                    categoria:
+                        time.categoria?.map((item) => item.categoria).filter(Boolean).join(", ") ||
+                        time.Categoria ||
+                        "Categoria nao informada",
+                    jogadores: String(time.totalJogadores ?? 0),
+                },
+            });
+        }
+
+        async function favoritarTimeNoLike(idTime: number) {
+            if (!user?.ID_usuario) return;
+            if (favoritos.includes(idTime)) return;
+
+            try {
+                setFavoritos((prev) => [...prev, idTime]);
+                await api.post(`/time/usuario/${user.ID_usuario}/favorito/${idTime}`);
+                await fetchTeamResumo(user.ID_usuario);
+            } catch (error) {
+                setFavoritos((prev) => prev.filter((id) => id !== idTime));
+                console.log("Erro ao favoritar time pelo like:", error);
+            }
+        }
+
+        function handleLikeTime() {
+            const proximoCurtido = timesFiltrados[indexTimeAtual];
+
+            proximoTime();
+
+            if (!proximoCurtido) {
+                return;
+            }
+
+            void favoritarTimeNoLike(proximoCurtido.ID_time);
+            setTimeCurtido(proximoCurtido);
         }
 
         if (authLoading || (loading && !team)) {
@@ -127,6 +255,37 @@ export default function TelaInicial() {
 
     const convitesParaRegistrar = team?.convitesRegistrar ?? [];
     const partidasParaConfirmar = team?.partidasConfirmar ?? [];
+    const timesFiltrados = timesAdversarios.filter((time) => {
+        const matchBusca = buscaFiltro
+            ? time.NM_time.toLowerCase().includes(buscaFiltro.toLowerCase())
+            : true;
+
+        const matchCategoria = categoriaFiltro
+            ? normalizarTexto(
+                time.categoria?.map((item) => item.categoria).filter(Boolean).join(", ") ||
+                time.Categoria
+            ).includes(normalizarTexto(categoriaFiltro))
+            : true;
+
+        const matchModalidade = modalidadeFiltro
+            ? (time.modalidades ?? []).some(
+                (item) =>
+                    normalizarTexto(item.modalidade) === normalizarTexto(modalidadeFiltro)
+            )
+            : true;
+
+        const matchDisponibilidade = disponibilidadeCombina(
+            time.disponibilidade,
+            disponibilidadeFiltro
+        );
+
+        return (
+            matchBusca &&
+            matchCategoria &&
+            matchModalidade &&
+            matchDisponibilidade
+        );
+    });
 
     const ultimosJogos = [
     ...(team?.ultimasPartidasCasa ?? []),
@@ -219,10 +378,28 @@ export default function TelaInicial() {
                             <Text className="text-white px-4">Carregando adversários...</Text>
                             ) : (
                             <Matches
-                                times={timesAdversarios}
+                                times={timesFiltrados}
                                 indexAtual={indexTimeAtual}
-                                onLike={proximoTime}
+                                onLike={handleLikeTime}
                                 onDislike={proximoTime}
+                                onFilterPress={() =>
+                                    router.push({
+                                        pathname: "/filtros-pesquisa",
+                                        params: {
+                                            origem: "home",
+                                            ...(buscaFiltro.trim() ? { busca: buscaFiltro.trim() } : {}),
+                                            ...(disponibilidadeFiltro.length
+                                                ? {
+                                                    disponibilidade: serializeTeamAvailability(
+                                                        disponibilidadeFiltro
+                                                    ),
+                                                }
+                                                : {}),
+                                            ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
+                                            ...(categoriaFiltro ? { categoria: categoriaFiltro } : {}),
+                                        },
+                                    })
+                                }
                                 onSwipeStateChange={(isSwiping) => setScrollHabilitado(!isSwiping)}
                             />
                         )}
@@ -285,6 +462,95 @@ export default function TelaInicial() {
                 </View>
         </ScrollView>
         </KeyboardAvoidingView>
+
+        <Modal
+            isVisible={!!timeCurtido}
+            onBackdropPress={() => setTimeCurtido(null)}
+            onBackButtonPress={() => setTimeCurtido(null)}
+            animationIn="fadeIn"
+            animationOut="fadeOut"
+            backdropOpacity={0.6}
+        >
+            <View
+                style={{
+                    backgroundColor: "#333333",
+                    borderRadius: 16,
+                    borderWidth: 1,
+                    borderColor: "#4A4A4A",
+                    paddingTop: 24,
+                    paddingHorizontal: 24,
+                    width: "100%",
+                    maxWidth: 360,
+                    alignSelf: "center",
+                    alignItems: "center",
+                }}
+            >
+                <Text
+                    style={{ color: "#EDEDED", fontSize: 15, textAlign: "center", lineHeight: 22 }}
+                    className="font-urbanist"
+                >
+                    {timeCurtido
+                        ? `Você curtiu o time ${timeCurtido.NM_time}. Agora você pode criar um convite para combinar a partida.`
+                        : ""}
+                </Text>
+
+                <View
+                    style={{
+                        height: 1,
+                        backgroundColor: "#4A4A4A",
+                        width: "115%",
+                        marginTop: 20,
+                    }}
+                />
+
+                <View
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        width: "100%",
+                    }}
+                >
+                    <TouchableOpacity
+                        onPress={() => setTimeCurtido(null)}
+                        style={{
+                            flex: 1,
+                            paddingVertical: 14,
+                            alignItems: "center",
+                        }}
+                    >
+                        <Text
+                            style={{ color: "#1E9E43" }}
+                            className="font-urbanist font-medium text-[16px] mr-4"
+                        >
+                            Fechar
+                        </Text>
+                    </TouchableOpacity>
+
+                    <View style={{ width: 1, alignSelf: "stretch", backgroundColor: "#4A4A4A" }} />
+
+                    <TouchableOpacity
+                        onPress={() => {
+                            if (!timeCurtido) return;
+                            const destino = timeCurtido;
+                            setTimeCurtido(null);
+                            abrirCriacaoConvite(destino);
+                        }}
+                        style={{
+                            flex: 1,
+                            paddingVertical: 14,
+                            alignItems: "center",
+                        }}
+                    >
+                        <Text
+                            style={{ color: "#1E9E43" }}
+                            className="font-urbanist font-medium text-[16px] ml-4"
+                        >
+                            Criar convite
+                        </Text>
+                    </TouchableOpacity>
+                </View>
+            </View>
+        </Modal>
         </View>
     </SafeAreaView>
     )

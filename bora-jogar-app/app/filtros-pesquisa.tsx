@@ -15,7 +15,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ChevronDown, Trophy, Users } from "lucide-react-native";
 import React, { useEffect, useMemo, useState } from "react";
 import { ScrollView, Text, TouchableOpacity, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
 type Opcao = {
   label: string;
@@ -75,9 +75,11 @@ function CaixaFiltro({
 }
 
 export default function FiltrosBusca() {
+  const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { team, updateTeamRaio } = useTeam();
   const params = useLocalSearchParams<{
+    origem?: string;
     disponibilidade?: string;
     modalidade?: string;
     categoria?: string;
@@ -85,6 +87,7 @@ export default function FiltrosBusca() {
   }>();
 
   const busca = toParam(params.busca);
+  const origem = toParam(params.origem);
   const [disponibilidade, setDisponibilidade] = useState<TimeAvailabilityDay[]>(
     parseTeamAvailabilityParam(toParam(params.disponibilidade)),
   );
@@ -181,8 +184,9 @@ export default function FiltrosBusca() {
       }
 
       router.replace({
-        pathname: "/tab2/page",
+        pathname: origem === "home" ? "/(tabs)/home/page" : "/tab2/page",
         params: {
+          ...(origem ? { origem } : {}),
           ...(busca ? { busca } : {}),
           ...(disponibilidade.length
             ? { disponibilidade: serializeTeamAvailability(disponibilidade) }
@@ -377,7 +381,10 @@ export default function FiltrosBusca() {
           </View>
         </ScrollView>
 
-        <View className="border-t border-[#4A4A4A] bg-[#333333] px-5 pb-6 pt-4">
+        <View
+          className="border-t border-[#4A4A4A] bg-[#333333] px-5 pt-4"
+          style={{ paddingBottom: Math.max(insets.bottom, 12) + 12 }}
+        >
           <View className="flex-row items-center justify-between">
             <TouchableOpacity
               activeOpacity={0.8}
