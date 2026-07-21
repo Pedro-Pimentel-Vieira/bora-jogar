@@ -17,6 +17,8 @@ import {
   Alert,
   Image,
   Modal,
+  Dimensions,
+  Pressable,
 } from "react-native";
 import * as Yup from "yup";
 import { Entypo, Feather } from "@expo/vector-icons";
@@ -166,6 +168,11 @@ export default function CadastroTime() {
 
   const [modalCorVisivel, setModalCorVisivel] = useState(false);
   const [campoCorEditando, setCampoCorEditando] = useState<CampoCor>("cor1");
+
+  const { width: larguraTela, height: alturaTela } = Dimensions.get("window");
+  const isDesktopModalCor = larguraTela >= 768;
+  const modalCorLargura = isDesktopModalCor ? 420 : larguraTela * 0.9;
+  const modalCorAltura = isDesktopModalCor ? 520 : alturaTela * 0.9;
 
   const opcoesModalidade: DropdownItem[] = [
     { label: "Futebol de campo", value: 1 },
@@ -542,67 +549,73 @@ export default function CadastroTime() {
                   animationType="slide"
                   onRequestClose={() => setModalCorVisivel(false)}
                 >
-                  <GestureHandlerRootView
-                    style={{
-                      flex: 1,
-                      justifyContent: "flex-end",
-                      backgroundColor: "rgba(0,0,0,0.5)",
-                    }}
-                  >
-                    <View
+                  <GestureHandlerRootView style={{ flex: 1 }}>
+                    <Pressable
                       style={{
-                        backgroundColor: "#333333",
-                        borderTopLeftRadius: 20,
-                        borderTopRightRadius: 20,
-                        padding: 24,
+                        flex: 1,
+                        justifyContent: "center",
+                        alignItems: "center",
+                        backgroundColor: "rgba(0,0,0,0.5)",
                       }}
+                      onPress={() => setModalCorVisivel(false)}
                     >
-                      <Text className="text-color-body font-urbanist text-lg font-medium mb-4 text-center">
-                        {campoCorEditando === "cor1"
-                          ? "Cor predominante 1"
-                          : "Cor predominante 2"}
-                      </Text>
-
-                      <ColorPicker
-                        value={values[campoCorEditando] || "#FFFFFF"}
-                        onChangeJS={(cor) =>
-                          setFieldValue(campoCorEditando, cor.hex)
-                        }
-                        style={{ width: "100%" }}
+                      <Pressable
+                        onPress={(e) => e.stopPropagation()}
+                        style={{
+                          backgroundColor: "#333333",
+                          borderRadius: 20,
+                          padding: 24,
+                          width: modalCorLargura,
+                          height: modalCorAltura,
+                        }}
                       >
-                        <Panel3
-                          centerChannel="saturation"
-                          style={{
-                            width: "100%",
-                            aspectRatio: 1,
-                            borderRadius: 200,
-                            alignSelf: "center",
-                          }}
-                        />
+                        <Text className="text-color-body font-urbanist text-lg font-medium mb-4 text-center">
+                          {campoCorEditando === "cor1"
+                            ? "Cor predominante 1"
+                            : "Cor predominante 2"}
+                        </Text>
 
-                        <View style={{ marginTop: 20 }} />
+                        <ColorPicker
+                          value={values[campoCorEditando] || "#FFFFFF"}
+                          onChangeJS={(cor) =>
+                            setFieldValue(campoCorEditando, cor.hex)
+                          }
+                          style={{ flex: 1, width: "100%" }}
+                        >
+                          <Panel3
+                            centerChannel="saturation"
+                            style={{
+                              width: "100%",
+                              aspectRatio: 1,
+                              borderRadius: 200,
+                              alignSelf: "center",
+                            }}
+                          />
 
-                        <BrightnessSlider
-                          style={{ height: 24, borderRadius: 12 }}
-                        />
+                          <View style={{ marginTop: 20 }} />
+
+                          <BrightnessSlider
+                            style={{ height: 24, borderRadius: 12 }}
+                          />
+
+                          <View style={{ marginTop: 16 }} />
+
+                          <Preview
+                            colorFormat="hex"
+                            style={{ height: 44, borderRadius: 10 }}
+                          />
+                        </ColorPicker>
 
                         <View style={{ marginTop: 16 }} />
 
-                        <Preview
-                          colorFormat="hex"
-                          style={{ height: 44, borderRadius: 10 }}
+                        <Botao
+                          texto="Fechar"
+                          variant="primary"
+                          estaSubmetendo={false}
+                          onPress={() => setModalCorVisivel(false)}
                         />
-                      </ColorPicker>
-
-                      <View style={{ marginTop: 24 }} />
-
-                      <Botao
-                        texto="Fechar"
-                        variant="primary"
-                        estaSubmetendo={false}
-                        onPress={() => setModalCorVisivel(false)}
-                      />
-                    </View>
+                      </Pressable>
+                    </Pressable>
                   </GestureHandlerRootView>
                 </Modal>
 
