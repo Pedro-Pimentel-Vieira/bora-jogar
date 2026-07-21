@@ -17,6 +17,7 @@ import * as ImagePicker from "expo-image-picker";
 import { Feather, FontAwesome } from "@expo/vector-icons";
 
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import { useTeam } from "@/context/teamContext";
 import Header from "@/components/header";
 import Botao from "@/components/botao";
@@ -218,10 +219,7 @@ export default function DetalheJogador() {
       ]);
     } catch (error: any) {
       console.log("Erro ao salvar jogador:", error);
-      Alert.alert(
-        "Erro",
-        error?.response?.data?.message ?? "Não foi possível salvar as alterações."
-      );
+      Alert.alert("Erro", mensagemErro(error));
     } finally {
       setSalvando(false);
     }

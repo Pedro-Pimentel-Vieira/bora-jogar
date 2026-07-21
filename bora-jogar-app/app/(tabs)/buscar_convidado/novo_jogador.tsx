@@ -17,6 +17,7 @@ import { Feather, FontAwesome } from "@expo/vector-icons";
 import * as Yup from "yup";
 
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import Header from "@/components/header";
 import Botao from "@/components/botao";
 import Input from "@/components/input";
@@ -213,12 +214,7 @@ export default function NovoJogadorConvidado() {
         },
       });
     } catch (error: any) {
-      mostrarErro(
-        "Erro",
-        error?.response?.data?.message ??
-          error?.message ??
-          "Erro desconhecido ao criar jogador"
-      );
+      mostrarErro("Erro", mensagemErro(error));
     } finally {
       setSalvando(false);
     }

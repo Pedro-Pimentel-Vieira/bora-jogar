@@ -9,6 +9,7 @@ import Header from "@/components/header";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import {
   formatTeamAvailability,
   TimeAvailabilityDay,
@@ -83,11 +84,7 @@ export default function EditarDisponibilidade() {
         "Erro ao atualizar disponibilidade:",
         error?.response?.data ?? error?.message
       );
-      Alert.alert(
-        "Erro ao salvar",
-        error?.response?.data?.message ??
-          "Nao foi possivel atualizar a disponibilidade. Tente novamente."
-      );
+      Alert.alert("Erro ao salvar", mensagemErro(error));
     } finally {
       setSalvando(false);
     }

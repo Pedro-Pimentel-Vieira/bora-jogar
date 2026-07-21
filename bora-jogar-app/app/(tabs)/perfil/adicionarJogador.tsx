@@ -20,6 +20,7 @@ import { Masks, useMaskedInputProps } from "react-native-mask-input";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import Header from "@/components/header";
 import Botao from "@/components/botao";
 import Input from "@/components/input";
@@ -268,11 +269,7 @@ export default function AdicionarJogador() {
             "[AdicionarJogador] Passo 3 — erro no upload:",
             JSON.stringify(uploadError?.response?.data ?? uploadError?.message ?? uploadError)
           );
-          mostrarErro(
-            "Jogador adicionado com aviso",
-            uploadError?.response?.data?.message ??
-              "O jogador foi criado, mas não foi possível enviar a foto."
-          );
+          mostrarErro("Jogador adicionado com aviso", mensagemErro(uploadError));
         }
       }
 
@@ -296,12 +293,7 @@ export default function AdicionarJogador() {
         "ERRO COMPLETO:",
         JSON.stringify(error?.response?.data ?? error?.message ?? error)
       );
-      mostrarErro(
-        "Erro",
-        error?.response?.data?.message ??
-          error?.message ??
-          "Erro desconhecido ao adicionar jogador"
-      );
+      mostrarErro("Erro", mensagemErro(error));
     } finally {
       setSalvando(false);
     }

@@ -20,6 +20,7 @@ import { Feather, FontAwesome } from "@expo/vector-icons";
 import { useAuth } from "@/context/authContext";
 import { useTeam } from "@/context/teamContext";
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import Header from "@/components/header";
 import Botao from "@/components/botao";
 import Input from "@/components/input";
@@ -343,11 +344,7 @@ export default function EditarPerfil() {
                   "Erro ao atualizar perfil:",
                   error?.response?.data ?? error?.message
                 );
-                Alert.alert(
-                  "Erro ao salvar",
-                  error?.response?.data?.message ??
-                    "Não foi possível atualizar o perfil. Tente novamente."
-                );
+                Alert.alert("Erro ao salvar", mensagemErro(error));
               } finally {
                 setSalvando(false);
               }

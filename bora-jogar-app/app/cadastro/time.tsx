@@ -23,6 +23,7 @@ import {
 import * as Yup from "yup";
 import { Entypo, Feather } from "@expo/vector-icons";
 import api from "@/services/axios";
+import { mensagemErro as extrairMensagemErro } from "@/services/erros";
 import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -449,10 +450,7 @@ export default function CadastroTime() {
                 console.log("Mensagem:", error?.message);
 
                 const status = error?.response?.status;
-                const mensagemErro =
-                  error?.response?.data?.message ||
-                  error?.message ||
-                  "Não foi possível concluir o cadastro.";
+                const mensagemErro = extrairMensagemErro(error);
 
                 if (
                   status === 409 &&

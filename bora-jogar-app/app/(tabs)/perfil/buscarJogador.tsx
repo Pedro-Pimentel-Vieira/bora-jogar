@@ -17,6 +17,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useTeam } from "@/context/teamContext";
 import { useAuth } from "@/context/authContext";
 import api from "@/services/axios";
+import { mensagemErro } from "@/services/erros";
 import Header from "@/components/header";
 import SearchInput from "@/components/searchInput";
 
@@ -118,11 +119,7 @@ export default function BuscarJogadorPerfil() {
         ]);
       }
     } catch (error: any) {
-      const msg =
-        error?.response?.data?.message ??
-        error?.message ??
-        "Erro ao adicionar jogador ao time.";
-      Alert.alert("Erro", msg);
+      Alert.alert("Erro", mensagemErro(error));
     } finally {
       setAdicionando(false);
     }
