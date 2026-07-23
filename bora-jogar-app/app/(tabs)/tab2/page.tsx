@@ -147,10 +147,14 @@ function normalizarTexto(value?: string | null) {
 }
 
 function disponibilidadeCombina(
-  disponibilidadeTime: TimeAvailabilityDay[] | undefined,
-  disponibilidadeFiltro: TimeAvailabilityDay[]
+  disponibilidadeTime?: TimeAvailabilityDay[] | null,
+  disponibilidadeFiltro?: TimeAvailabilityDay[] | null
 ) {
-  if (!disponibilidadeFiltro.length) {
+  const filtroNormalizado = Array.isArray(disponibilidadeFiltro)
+    ? disponibilidadeFiltro
+    : [];
+
+  if (!filtroNormalizado.length) {
     return true;
   }
 
@@ -158,9 +162,12 @@ function disponibilidadeCombina(
     ? disponibilidadeTime
     : [];
 
-  return disponibilidadeFiltro.some((diaFiltro) => {
+  return filtroNormalizado.some((diaFiltro) => {
+    const diaSemanaFiltro = diaFiltro?.diaSemana;
+    if (!diaSemanaFiltro) return false;
+
     const diaTime = disponibilidadeNormalizada.find(
-      (item) => item.diaSemana === diaFiltro.diaSemana
+      (item) => item?.diaSemana === diaSemanaFiltro
     );
 
     if (!diaTime) {
@@ -168,9 +175,9 @@ function disponibilidadeCombina(
     }
 
     return (
-      (diaFiltro.manha && diaTime.manha) ||
-      (diaFiltro.tarde && diaTime.tarde) ||
-      (diaFiltro.noite && diaTime.noite)
+      (diaFiltro?.manha && diaTime?.manha) ||
+      (diaFiltro?.tarde && diaTime?.tarde) ||
+      (diaFiltro?.noite && diaTime?.noite)
     );
   });
 }
@@ -217,7 +224,22 @@ export default function Buscar() {
   const { brandColor } = useTheme();
 
   const [favoritos, setFavoritos] = useState<number[]>([]);
-  const [busca, setBusca] = useState(getParamValue(searchParams.busca));
+  const parametrosFiltros = useMemo(
+    () => ({
+      busca: getParamValue(searchParams?.busca),
+      disponibilidade: getParamValue(searchParams?.disponibilidade),
+      modalidade: getParamValue(searchParams?.modalidade),
+      categoria: getParamValue(searchParams?.categoria),
+    }),
+    [
+      searchParams?.busca,
+      searchParams?.categoria,
+      searchParams?.disponibilidade,
+      searchParams?.modalidade,
+    ]
+  );
+
+  const [busca, setBusca] = useState(parametrosFiltros.busca);
   const [times, setTimes] = useState<Time[]>([]);
   const [loadingTimes, setLoadingTimes] = useState(false);
   const [salvandoFavorito, setSalvandoFavorito] = useState<number | null>(null);
@@ -242,11 +264,16 @@ export default function Buscar() {
   const abrirFiltrosAposLoadingRef = useRef(false);
 
   const disponibilidadeFiltro = useMemo(
-    () => parseTeamAvailabilityParam(getParamValue(searchParams.disponibilidade)),
-    [searchParams.disponibilidade]
+    () => {
+      const disponibilidade = parseTeamAvailabilityParam(
+        parametrosFiltros.disponibilidade
+      );
+      return Array.isArray(disponibilidade) ? disponibilidade : [];
+    },
+    [parametrosFiltros.disponibilidade]
   );
-  const modalidadeFiltro = getParamValue(searchParams.modalidade);
-  const categoriaFiltro = getParamValue(searchParams.categoria);
+  const modalidadeFiltro = parametrosFiltros.modalidade;
+  const categoriaFiltro = parametrosFiltros.categoria;
 
   const filtrosAtivos =
     disponibilidadeFiltro.length > 0 ||
@@ -261,8 +288,8 @@ export default function Buscar() {
   }, [team?.ID_time, team?.favoritos]);
 
   useEffect(() => {
-    setBusca(getParamValue(searchParams.busca));
-  }, [searchParams.busca]);
+    setBusca(parametrosFiltros.busca);
+  }, [parametrosFiltros.busca]);
 
   useEffect(() => {
     async function buscarRecentes() {
@@ -480,10 +507,19 @@ export default function Buscar() {
       setMensagemIABusca(MENSAGENS_BUSCA[i]);
     }, 1500);
     try {
-      const [modalidadesResponse, categoriasResponse] = await Promise.all([
-        api.get("/time/modalidades"),
-        api.get("/time/categorias"),
-      ]);
+      let modalidadesResponse;
+      let categoriasResponse;
+
+      try {
+        [modalidadesResponse, categoriasResponse] = await Promise.all([
+          api.get("/time/modalidades"),
+          api.get("/time/categorias"),
+        ]);
+      } catch (error) {
+        console.log("Erro ao buscar modalidades e categorias:", error);
+        throw error;
+      }
+
       const modalidades = modalidadesResponse.data;
       const categorias = categoriasResponse.data;
       console.log('modalidades:', modalidades);
@@ -525,22 +561,25 @@ export default function Buscar() {
 
   const timesFiltrados = useMemo(() => {
     return times.filter((time) => {
-      const matchBusca = time.NM_time.toLowerCase().includes(busca.toLowerCase());
+      const matchBusca = normalizarTexto(time?.NM_time).includes(
+        normalizarTexto(busca ?? "")
+      );
 
       const matchCategoria = categoriaFiltro
-        ? normalizarTexto(time.Categoria) === normalizarTexto(categoriaFiltro)
+        ? normalizarTexto(time?.Categoria) === normalizarTexto(categoriaFiltro ?? "")
         : true;
 
       const matchModalidade = modalidadeFiltro
-        ? (time.modalidades ?? []).some(
+        ? (time?.modalidades ?? []).some(
             (item) =>
-              normalizarTexto(item.modalidade) === normalizarTexto(modalidadeFiltro)
+              normalizarTexto(item?.modalidade) ===
+              normalizarTexto(modalidadeFiltro ?? "")
           )
         : true;
 
       const matchDisponibilidade = disponibilidadeCombina(
-        time.disponibilidade,
-        disponibilidadeFiltro
+        time?.disponibilidade ?? [],
+        disponibilidadeFiltro ?? []
       );
 
       return (
@@ -609,9 +648,7 @@ export default function Buscar() {
                       ...(busca.trim() ? { busca: busca.trim() } : {}),
                       ...(disponibilidadeFiltro.length
                         ? {
-                            disponibilidade: getParamValue(
-                              searchParams.disponibilidade
-                            ),
+                            disponibilidade: parametrosFiltros.disponibilidade,
                           }
                         : {}),
                       ...(modalidadeFiltro ? { modalidade: modalidadeFiltro } : {}),
@@ -983,4 +1020,3 @@ export default function Buscar() {
     </SafeAreaView>
   );
 }
-
