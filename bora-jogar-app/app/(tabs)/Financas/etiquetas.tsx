@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -87,6 +89,10 @@ export default function EtiquetasFinancasPage() {
 
   return (
     <SafeAreaView className="flex-1 bg-color-background" edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
       <View className="flex-1 bg-color-background">
         <Header
           titulo="Etiquetas"
@@ -166,6 +172,7 @@ export default function EtiquetasFinancasPage() {
           </View>
         </ScrollView>
       </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }

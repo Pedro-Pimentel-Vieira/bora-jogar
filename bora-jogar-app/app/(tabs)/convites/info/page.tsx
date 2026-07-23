@@ -14,7 +14,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { Calendar, ChevronDown, Clock, MapPin } from "lucide-react-native";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Linking, Modal, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Linking, Modal, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 interface Notificacao {
@@ -670,6 +670,10 @@ export default function TelaInfoConvite() {
 
 	return (
 		<SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
+			<KeyboardAvoidingView
+				behavior={Platform.OS === "ios" ? "padding" : undefined}
+				style={{ flex: 1 }}
+			>
 			<View className="flex-1 bg-[#333333]">
 				<Header titulo="Convites" mostrarVoltar />
 
@@ -866,6 +870,10 @@ export default function TelaInfoConvite() {
 					animationType="fade"
 					onRequestClose={() => setModalEditarVisivel(false)}
 				>
+					<KeyboardAvoidingView
+						behavior={Platform.OS === "ios" ? "padding" : undefined}
+						style={{ flex: 1 }}
+					>
 					<View
 						style={{
 							flex: 1,
@@ -1152,6 +1160,7 @@ export default function TelaInfoConvite() {
 							</View>
 						</ScrollView>
 					</View>
+					</KeyboardAvoidingView>
 				</Modal>
 
 				<Modal
@@ -1362,6 +1371,7 @@ export default function TelaInfoConvite() {
 					</View>
 				</Modal>
 			</View>
+			</KeyboardAvoidingView>
 		</SafeAreaView>
 	);
 }

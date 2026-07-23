@@ -3,6 +3,8 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -374,6 +376,10 @@ export default function RegistrarTransacaoPage() {
 
   return (
     <SafeAreaView className="flex-1 bg-color-background" edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
       <View className="flex-1 bg-color-background">
         <Header
           titulo={ehSaida ? "Registrar saida" : "Registrar entrada"}
@@ -548,6 +554,7 @@ export default function RegistrarTransacaoPage() {
           </TouchableOpacity>
         </ScrollView>
       </View>
+      </KeyboardAvoidingView>
 
       <Modal
         isVisible={modalEtiquetasAberto}
@@ -563,6 +570,7 @@ export default function RegistrarTransacaoPage() {
         backdropColor="#000000"
         coverScreen
         statusBarTranslucent
+        avoidKeyboard
         style={{ margin: 0, alignItems: "center", justifyContent: "center" }}
       >
         <View className="w-[92%] max-w-[430px] rounded-[28px] bg-color-background px-5 py-5">

@@ -9,6 +9,8 @@ import {
   TextInput,
   Modal,
   Alert,
+  KeyboardAvoidingView,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, router } from "expo-router";
@@ -435,6 +437,10 @@ export default function ConfirmarPartida() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
       <Header titulo="Confirmar partida" mostrarVoltar onPressVoltar={() => router.back()} />
 
       {(carregando || enviando) ? (
@@ -672,6 +678,7 @@ export default function ConfirmarPartida() {
           </View>
         </ScrollView>
       )}
+      </KeyboardAvoidingView>
 
       {/* POPUP GOL */}
       <Modal visible={golPopupIndex !== null} transparent animationType="fade" onRequestClose={() => setGolPopupIndex(null)}>

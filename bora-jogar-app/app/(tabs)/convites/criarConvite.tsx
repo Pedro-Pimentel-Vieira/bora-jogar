@@ -11,7 +11,9 @@ import { useMemo, useRef, useState } from "react";
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   Text,
@@ -164,6 +166,10 @@ export default function TelaCriarConvite() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#333333" }} edges={["top"]}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
       <View className="flex-1 bg-[#333333]">
         <Header titulo="Criar convite" mostrarVoltar />
 
@@ -268,6 +274,10 @@ export default function TelaCriarConvite() {
           animationType="fade"
           onRequestClose={() => setModalEditarVisivel(false)}
         >
+          <KeyboardAvoidingView
+            behavior={Platform.OS === "ios" ? "padding" : undefined}
+            style={{ flex: 1 }}
+          >
           <Pressable
             onPress={() => setModalEditarVisivel(false)}
             style={{
@@ -634,8 +644,10 @@ export default function TelaCriarConvite() {
               </View>
             </Pressable>
           </Pressable>
+          </KeyboardAvoidingView>
         </Modal>
       </View>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
