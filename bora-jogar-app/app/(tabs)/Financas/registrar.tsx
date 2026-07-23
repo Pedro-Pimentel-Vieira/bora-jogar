@@ -356,6 +356,7 @@ export default function RegistrarTransacaoPage() {
         await fetchTeamResumo(user.ID_usuario);
       }
 
+      setValor("");
       setModalConfirmacaoAberto(false);
       router.replace("/(tabs)/Financas/page");
     } catch (error) {
