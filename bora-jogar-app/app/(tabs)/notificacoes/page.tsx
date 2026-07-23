@@ -136,6 +136,7 @@ export default function TelaNotificacoes() {
             <ScrollView
                 className='flex-1 px-4 pt-4'
                 showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 100 }}
                 refreshControl={
                     <RefreshControl
                         refreshing={refreshing}

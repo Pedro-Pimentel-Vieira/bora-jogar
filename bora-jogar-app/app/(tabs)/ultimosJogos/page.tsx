@@ -41,7 +41,7 @@ export default function TelaUltimosJogos() {
 				<ScrollView
 					className="flex-1 px-4 pt-3"
 					showsVerticalScrollIndicator={false}
-					contentContainerStyle={{ paddingBottom: 20 }}
+					contentContainerStyle={{ paddingBottom: 100 }}
 				>
 					{loading ? (
 						<View className="items-center justify-center py-16">

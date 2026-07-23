@@ -75,9 +75,9 @@ function getFriendlyErrorMessage(error: any): string {
 }
 
 const api = axios.create({
-    baseURL: 'https://back-futeba.onrender.com',
+    //baseURL: 'https://back-futeba.onrender.com',
     //baseURL: "http://localhost:3100",
-    //baseURL: "http://192.168.15.101:3100"
+    baseURL: "http://192.168.15.15:3100"
 });
 
 // Interceptor de requisição

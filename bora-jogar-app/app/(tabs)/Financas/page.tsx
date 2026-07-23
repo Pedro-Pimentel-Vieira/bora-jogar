@@ -835,7 +835,7 @@ export default function FinancasPage() {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 12,
-          paddingBottom: 32,
+          paddingBottom: 100,
         }}
         showsVerticalScrollIndicator={false}
       >

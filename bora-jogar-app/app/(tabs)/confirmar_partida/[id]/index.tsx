@@ -440,7 +440,7 @@ export default function ConfirmarPartida() {
       {(carregando || enviando) ? (
         <ActivityIndicator color="#25C552" style={{ marginTop: 40 }} />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 100 }} showsVerticalScrollIndicator={false}>
 
           {/* PLACAR */}
           <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", marginTop: 24, marginBottom: 24, gap: 12 }}>

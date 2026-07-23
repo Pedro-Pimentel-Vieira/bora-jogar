@@ -646,7 +646,7 @@ export default function Buscar() {
             <ActivityIndicator size="large" color={brandColor} />
           </View>
         ) : (
-          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}>
+          <ScrollView contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 100 }}>
             {exibindoBusca ? (
               timesFiltrados.length > 0 ? (
                 renderLista(timesFiltrados)

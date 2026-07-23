@@ -101,7 +101,7 @@ export default function EtiquetasFinancasPage() {
 
         <ScrollView
           className="flex-1"
-          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 32 }}
+          contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 14, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
         >
           <View className="mb-4">

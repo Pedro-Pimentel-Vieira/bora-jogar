@@ -147,7 +147,7 @@ export default function DetalhesPartida() {
         </Text>
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 40 }}
+          contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
         >
           {/* ABAS */}

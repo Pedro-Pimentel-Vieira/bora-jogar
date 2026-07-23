@@ -227,7 +227,7 @@ export default function PainelDoTime() {
         contentContainerStyle={{
           paddingHorizontal: 20,
           paddingTop: 32,
-          paddingBottom: 32,
+          paddingBottom: 100,
         }}
         showsVerticalScrollIndicator={false}
         refreshControl={

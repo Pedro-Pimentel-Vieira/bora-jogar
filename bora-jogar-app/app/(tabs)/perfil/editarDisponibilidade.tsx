@@ -103,7 +103,7 @@ export default function EditarDisponibilidade() {
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingTop: 8,
-          paddingBottom: 40,
+          paddingBottom: 100,
           gap: 24,
         }}
         showsVerticalScrollIndicator={false}

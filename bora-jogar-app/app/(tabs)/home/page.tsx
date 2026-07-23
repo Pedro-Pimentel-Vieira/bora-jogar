@@ -318,7 +318,7 @@ export default function TelaInicial() {
                     />
                 }
                 >
-                <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 40 }}>
+                <View style={{ paddingHorizontal: 20, paddingTop: 20, paddingBottom: 100 }}>
                     {/* Topo com logo, nome do time e notificações */}
                     <View className='flex flex-row justify-between items-center'>
                         <TouchableOpacity 

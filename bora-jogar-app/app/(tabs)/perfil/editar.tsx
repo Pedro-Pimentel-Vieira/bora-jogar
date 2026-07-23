@@ -195,7 +195,7 @@ export default function EditarPerfil() {
           contentContainerStyle={{
             paddingHorizontal: 24,
             paddingTop: 8,
-            paddingBottom: 40,
+            paddingBottom: 100,
           }}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}

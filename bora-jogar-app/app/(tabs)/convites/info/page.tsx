@@ -673,7 +673,7 @@ export default function TelaInfoConvite() {
 			<View className="flex-1 bg-[#333333]">
 				<Header titulo="Convites" mostrarVoltar />
 
-				<ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
+				<ScrollView className="flex-1" showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 100 }}>
 					<View className="px-4 pt-4 pb-6">
 					{loading ? (
 						<Text className="text-white/60 font-urbanist text-base">Carregando...</Text>

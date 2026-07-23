@@ -170,7 +170,7 @@ export default function TelaCriarConvite() {
         <ScrollView
           className="flex-1 px-5"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerStyle={{ paddingBottom: 100 }}
         >
           <View className="flex-row items-center mt-2 mb-8">
             <View className="w-[56px] h-[56px] rounded-full bg-white overflow-hidden items-center justify-center mr-4">

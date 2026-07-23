@@ -168,7 +168,7 @@ export default function RegistrosPage() {
         style={{ flex: 1, backgroundColor: "#333333" }}
         contentContainerStyle={{
           paddingHorizontal: 20,
-          paddingBottom: 32,
+          paddingBottom: 100,
         }}
         showsVerticalScrollIndicator={false}
       >

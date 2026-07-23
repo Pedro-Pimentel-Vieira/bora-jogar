@@ -57,7 +57,7 @@ export default function TelaConvites() {
 				<ScrollView
 					className="flex-1 px-4 pt-3"
 					showsVerticalScrollIndicator={false}
-					contentContainerStyle={{ paddingBottom: 20 }}
+					contentContainerStyle={{ paddingBottom: 100 }}
 					refreshControl={
 						<RefreshControl
 							refreshing={refreshing}
