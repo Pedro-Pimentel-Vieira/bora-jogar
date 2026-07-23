@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import {
   View,
+  Text,
   Image,
   ScrollView,
   KeyboardAvoidingView,
@@ -60,6 +61,34 @@ function parsearData(valor: string): Date | null {
   return null;
 }
 
+function validarDataNascimento(valor: string): string | null {
+  const match = valor.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (!match) return "Informe a data no formato DD/MM/AAAA";
+
+  const dia = Number(match[1]);
+  const mes = Number(match[2]);
+  const ano = Number(match[3]);
+  const anoAtual = new Date().getFullYear();
+
+  if (mes < 1 || mes > 12) return "Mês deve estar entre 01 e 12";
+  if (ano < 1900 || ano > anoAtual) return `Ano deve estar entre 1900 e ${anoAtual}`;
+
+  const diasNoMes = new Date(ano, mes, 0).getDate();
+  if (dia < 1 || dia > diasNoMes) {
+    return `Dia deve estar entre 01 e ${diasNoMes} para o mês informado`;
+  }
+
+  const dataInformada = new Date(ano, mes - 1, dia);
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  dataInformada.setHours(0, 0, 0, 0);
+  if (dataInformada.getTime() > hoje.getTime()) {
+    return "Data de nascimento não pode ser no futuro";
+  }
+
+  return null;
+}
+
 export default function DetalheJogador() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const idJogador = Number(id);
@@ -78,6 +107,7 @@ export default function DetalheJogador() {
   const [instagram, setInstagram] = useState("");
   const [dataNascimento, setDataNascimento] = useState("");
   const [numeroCamisa, setNumeroCamisa] = useState("");
+  const [erroDataNascimento, setErroDataNascimento] = useState("");
 
   const sobrenomeRef = useRef<TextInput>(null);
   const posicaoRef = useRef<TextInput>(null);
@@ -144,6 +174,14 @@ export default function DetalheJogador() {
     }
   }
 
+  function aoSairDataNascimento() {
+    if (!dataNascimento.trim()) {
+      setErroDataNascimento("");
+      return;
+    }
+    setErroDataNascimento(validarDataNascimento(dataNascimento.trim()) ?? "");
+  }
+
   async function salvar() {
     if (!nome.trim() || !sobrenome.trim()) {
       Alert.alert("Erro", "Nome e sobrenome são obrigatórios.");
@@ -152,11 +190,13 @@ export default function DetalheJogador() {
 
     let dataConvertida: Date | null = null;
     if (dataNascimento.trim()) {
-      dataConvertida = parsearData(dataNascimento.trim());
-      if (!dataConvertida) {
-        Alert.alert("Data inválida", "Informe a data de nascimento no formato DD/MM/AAAA.");
+      const erroData = validarDataNascimento(dataNascimento.trim());
+      if (erroData) {
+        setErroDataNascimento(erroData);
+        Alert.alert("Data inválida", erroData);
         return;
       }
+      dataConvertida = parsearData(dataNascimento.trim());
     }
 
     try {
@@ -388,12 +428,22 @@ export default function DetalheJogador() {
             semMargem
             placeholder="DD/MM/AAAA"
             value={dataNascimento}
-            onChangeText={(v) => setDataNascimento(mascararData(v))}
+            onChangeText={(v) => {
+              setDataNascimento(mascararData(v));
+              if (erroDataNascimento) setErroDataNascimento("");
+            }}
+            onBlur={aoSairDataNascimento}
             keyboardType="numeric"
+            maxLength={10}
             enterKeyHint="next"
             returnKeyType="next"
             onSubmitEditing={() => numeroCamisaRef.current?.focus()}
           />
+          {erroDataNascimento && (
+            <Text style={{ color: "#FF4444", fontSize: 12, marginTop: 4 }}>
+              {erroDataNascimento}
+            </Text>
+          )}
 
           <View className="mt-4" />
 

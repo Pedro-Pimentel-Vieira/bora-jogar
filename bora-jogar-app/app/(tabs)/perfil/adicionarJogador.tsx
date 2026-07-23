@@ -27,6 +27,8 @@ import Input from "@/components/input";
 
 const ROTA_PERFIL = "/(tabs)/perfil/page" as const;
 
+const ANO_ATUAL = new Date().getFullYear();
+
 const schema = Yup.object({
   nome: Yup.string().required("Este campo é obrigatório"),
   email: Yup.string()
@@ -49,7 +51,47 @@ const schema = Yup.object({
       if (r === 10 || r === 11) r = 0;
       return r === Number(nums[10]);
     }),
-  dataNascimento: Yup.string().required("Este campo é obrigatório"),
+  dataNascimento: Yup.string()
+    .required("Este campo é obrigatório")
+    .matches(/^\d{2}\/\d{2}\/\d{4}$/, "Informe a data no formato DD/MM/AAAA")
+    .test("data-valida", "Data de nascimento inválida", function (valor) {
+      if (!valor) return true;
+      const match = valor.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!match) return true;
+
+      const dia = Number(match[1]);
+      const mes = Number(match[2]);
+      const ano = Number(match[3]);
+
+      if (mes < 1 || mes > 12) {
+        return this.createError({ message: "Mês deve estar entre 01 e 12" });
+      }
+
+      if (ano < 1900 || ano > ANO_ATUAL) {
+        return this.createError({
+          message: `Ano deve estar entre 1900 e ${ANO_ATUAL}`,
+        });
+      }
+
+      const diasNoMes = new Date(ano, mes, 0).getDate();
+      if (dia < 1 || dia > diasNoMes) {
+        return this.createError({
+          message: `Dia deve estar entre 01 e ${diasNoMes} para o mês informado`,
+        });
+      }
+
+      const dataInformada = new Date(ano, mes - 1, dia);
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      dataInformada.setHours(0, 0, 0, 0);
+      if (dataInformada.getTime() > hoje.getTime()) {
+        return this.createError({
+          message: "Data de nascimento não pode ser no futuro",
+        });
+      }
+
+      return true;
+    }),
   numeroCamisa: Yup.string()
     .required("Este campo é obrigatório")
     .test("numero-valido", "Deve ser um número", (v) => !isNaN(Number(v))),
@@ -134,6 +176,22 @@ export default function AdicionarJogador() {
       window.alert(`${titulo}\n\n${mensagem}`);
     } else {
       Alert.alert(titulo, mensagem);
+    }
+  }
+
+  async function validarDataNascimento() {
+    if (!dataNascimento.trim()) return;
+    try {
+      await schema.validateAt("dataNascimento", { dataNascimento });
+      setErros((prev) => {
+        if (!prev.dataNascimento) return prev;
+        const { dataNascimento: _removido, ...resto } = prev;
+        return resto;
+      });
+    } catch (err) {
+      if (err instanceof Yup.ValidationError) {
+        setErros((prev) => ({ ...prev, dataNascimento: err.message }));
+      }
     }
   }
 
@@ -476,7 +534,9 @@ export default function AdicionarJogador() {
             placeholder="DD/MM/AAAA"
             value={dataNascimento}
             onChangeText={(v) => setDataNascimento(mascararData(v))}
+            onBlur={validarDataNascimento}
             keyboardType="numeric"
+            maxLength={10}
             enterKeyHint="next"
             returnKeyType="next"
             onSubmitEditing={() => numeroCamisaRef.current?.focus()}
