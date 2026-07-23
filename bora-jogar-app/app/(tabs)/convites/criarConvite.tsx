@@ -41,6 +41,15 @@ function formatarDataDetalhe(data?: string | null) {
   return new Date(ano, mes - 1, dia).toLocaleDateString("pt-BR");
 }
 
+function dataEhAnteriorAHoje(data: string) {
+  const [ano, mes, dia] = data.split("-").map(Number);
+  const dataSelecionada = new Date(ano, mes - 1, dia);
+  const hoje = new Date();
+
+  hoje.setHours(0, 0, 0, 0);
+  return dataSelecionada < hoje;
+}
+
 export default function TelaCriarConvite() {
   const router = useRouter();
   const { user } = useAuth();
@@ -136,6 +145,11 @@ export default function TelaCriarConvite() {
 
     if (!dataEdicao || !horaEdicao || !minutoEdicao || !localEdicao.trim() || !modalidadeSelecionada) {
       Alert.alert("Campos obrigatorios", "Preencha data, horario, local e modalidade antes de enviar o convite.");
+      return;
+    }
+
+    if (dataEhAnteriorAHoje(dataEdicao)) {
+      Alert.alert("Data invalida", "Selecione a data de hoje ou uma data futura para o convite.");
       return;
     }
 
