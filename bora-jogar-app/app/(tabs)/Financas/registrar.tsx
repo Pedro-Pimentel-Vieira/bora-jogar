@@ -321,6 +321,15 @@ export default function RegistrarTransacaoPage() {
     setModalConfirmacaoAberto(true);
   }
 
+  function resetarFormulario() {
+    setValor("");
+    setTitulo("");
+    setDescricao("");
+    setDataTransacao(null);
+    setEtiquetasSelecionadas([]);
+    setNovaEtiqueta("");
+  }
+
   async function registrarTransacao() {
     const valorNumerico = converterParaNumero(valor);
 
@@ -358,7 +367,7 @@ export default function RegistrarTransacaoPage() {
         await fetchTeamResumo(user.ID_usuario);
       }
 
-      setValor("");
+      resetarFormulario();
       setModalConfirmacaoAberto(false);
       router.replace("/(tabs)/Financas/page");
     } catch (error) {
