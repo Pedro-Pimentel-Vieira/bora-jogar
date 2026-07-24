@@ -373,6 +373,7 @@ export default function RegistrarPartida() {
       for (const gol of gols) {
         await api.post(`/partida/${idPartida}/gol`, {
           tipo: gol.golContra ? "contra" : "normal",
+          ID_time: team!.ID_time,
           ...(gol.autorId != null && { ID_goleador: gol.autorId }),
           ...(gol.assistenteId != null && { ID_assistente: gol.assistenteId }),
         });

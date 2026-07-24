@@ -41,6 +41,7 @@ interface JogadorAPI {
 interface GolAPI {
   ID_gol: number;
   tipo: string;
+  ID_time?: number | null;
   goleador?: { ID_jogador: number; NM_jogador: string; sobrenome: string } | null;
   assistente?: { ID_jogador: number; NM_jogador: string; sobrenome: string } | null;
 }
@@ -196,11 +197,8 @@ export default function ConfirmarPartida() {
         });
         setStatsMap(defaultStats);
 
-        // Pre-fill goals from DB (only those belonging to my team)
-        const myPlayerIds = new Set(lista.map((j) => j.ID_jogador));
-        const golsDoMeuTime = (golsRes.data ?? []).filter(
-          (g) => g.tipo === "contra" || (g.goleador != null && myPlayerIds.has(g.goleador.ID_jogador))
-        );
+        // Pre-fill goals from DB (only those registered by my own team)
+        const golsDoMeuTime = (golsRes.data ?? []).filter((g) => g.ID_time === team.ID_time);
         originalGolIds.current = golsDoMeuTime.map((g) => g.ID_gol);
         const dbGols: GolInfo[] = golsDoMeuTime.map((g) => ({
           ID_gol: g.ID_gol,
@@ -334,6 +332,7 @@ export default function ConfirmarPartida() {
           .map((g) =>
             api.post(`/partida/${idPartida}/gol`, {
               tipo: g.golContra ? "contra" : "normal",
+              ID_time: team!.ID_time,
               ...(g.autorId != null && { ID_goleador: g.autorId }),
               ...(g.assistenteId != null && { ID_assistente: g.assistenteId }),
             })
