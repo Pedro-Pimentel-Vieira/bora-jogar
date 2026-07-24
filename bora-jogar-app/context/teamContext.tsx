@@ -90,11 +90,11 @@ interface ConviteRegistrar {
 interface PartidaResumo {
   ID_partida: number;
   resultado: string;
-  DT_partida: string;
   gols_time_um: number;
   gols_time_dois: number;
   ID_time_um: number;
   ID_time_dois: number;
+  convite: { DT_partida: string; local: string; modalidade?: { modalidade: string } | null } | null;
   time_um: TimeInfo;
   time_dois: TimeInfo;
 }

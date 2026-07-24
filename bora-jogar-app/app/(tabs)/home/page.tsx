@@ -293,7 +293,7 @@ export default function TelaInicial() {
     ]
     .sort(
         (a, b) =>
-        new Date(b.DT_partida).getTime() - new Date(a.DT_partida).getTime()
+        new Date(b.convite?.DT_partida ?? 0).getTime() - new Date(a.convite?.DT_partida ?? 0).getTime()
     )
     .slice(0, 2);
 
@@ -441,7 +441,7 @@ export default function TelaInicial() {
                                 ultimosJogos.map((partida) => (
                                 <UltimoJogo
                                     key={partida.ID_partida}
-                                    data={partida.DT_partida}
+                                    data={partida.convite?.DT_partida ?? ""}
                                     nomeTime1={partida.time_um.NM_time}
                                     nomeTime2={partida.time_dois.NM_time}
                                     fotoTime1={partida.time_um.Anexo?.public_url ?? undefined}
