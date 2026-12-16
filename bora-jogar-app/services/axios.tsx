@@ -75,15 +75,14 @@ function getFriendlyErrorMessage(error: any): string {
 }
 
 const api = axios.create({
-    //baseURL: 'https://back-futeba.onrender.com',
-    //baseURL: "http://localhost:3100",
-    baseURL: "http://192.168.15.15:3100"
+    // Endereço do backend: defina EXPO_PUBLIC_API_URL no arquivo .env (ex.: http://SEU-IP:3100)
+    baseURL: process.env.EXPO_PUBLIC_API_URL ?? "http://localhost:3100"
 });
 
 // Interceptor de requisição
 api.interceptors.request.use(
     async (config: any) => {
-        const token = await AsyncStorage.getItem("@Futeba:token"); // Usando await para esperar a resposta do AsyncStorage
+        const token = await AsyncStorage.getItem("@BoraJogar:token"); // Usando await para esperar a resposta do AsyncStorage
 
         if (token && config.headers) {
         config.headers.Authorization = `Bearer ${token}`; // Incluindo o token no cabeçalho da requisição

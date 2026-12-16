@@ -96,7 +96,7 @@ export default function Login() {
                 <View className='w-screen h-screen justify-start flex flex-col' style={{ paddingHorizontal: 30}}>
                     <Voltar/>
 
-                    <Text className='color-brand-primary font-urbanist font-bold text-5xl text-center mt-10'>Futeba</Text>
+                    <Text className='color-brand-primary font-urbanist font-bold text-5xl text-center mt-10'>Bora jogar</Text>
 
                     <Formik
                         initialValues={{ email: '', senha: '' }}

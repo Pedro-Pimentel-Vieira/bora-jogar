@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bora jogar: organização de times de futebol amador</title>
+  <style>
+    :root {
+      --verde: #1f9e44;
+      --verde-claro: #e6f6ea;
+      --tinta: #1c2321;
+      --cinza: #5d6663;
+      --linha: #d9dedc;
+      --fundo: #fafbfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: var(--tinta);
+      background: var(--fundo);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--tinta);
+      color: #fff;
+      padding: 40px 20px 32px;
+    }
+    header .conteudo, main, footer .conteudo { max-width: 860px; margin: 0 auto; }
+    header h1 { margin: 0 0 6px; font-size: 2.2rem; }
+    header p { margin: 0; color: #c9d1ce; }
+    main { padding: 8px 20px 40px; }
+    nav {
+      background: #fff;
+      border: 1px solid var(--linha);
+      border-radius: 8px;
+      padding: 16px 24px;
+      margin: 24px 0;
+    }
+    nav h2 { margin: 0 0 8px; font-size: 1.1rem; }
+    nav ol { margin: 0; padding-left: 20px; }
+    section { margin-top: 40px; }
+    h2 { font-size: 1.6rem; margin-bottom: 8px; }
+    h3 { font-size: 1.2rem; margin: 28px 0 6px; }
+    a { color: var(--verde); }
+    .pendente {
+      background: #fff6d6;
+      border: 1px dashed #c9a400;
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .legenda { color: var(--cinza); font-size: 0.95rem; }
+
+    /* Pirâmide */
+    .piramide { margin: 20px 0 8px; }
+    .nivel {
+      margin: 0 auto 6px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--linha);
+      text-align: center;
+    }
+    .nivel .titulo {
+      display: block;
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--cinza);
+      margin-bottom: 8px;
+    }
+    .nivel ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .nivel li {
+      font-size: 0.85rem;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--linha);
+      color: var(--cinza);
+      background: var(--fundo);
+    }
+    .nivel li.sim {
+      background: var(--verde);
+      border-color: var(--verde);
+      color: #fff;
+      font-weight: 600;
+    }
+    .nivel li.sim::before { content: "✓ "; }
+    .w1 { width: 34%; } .w2 { width: 52%; } .w3 { width: 74%; } .w4 { width: 100%; }
+    .w5 { width: 100%; }
+    @media (max-width: 640px) { .w1, .w2, .w3, .w4, .w5 { width: 100%; } }
+
+    .grupo { color: var(--cinza); font-size: 0.8rem; display: block; margin-top: 6px; }
+
+    dl.valores { margin: 0; }
+    dl.valores dt {
+      font-weight: 700;
+      margin-top: 16px;
+      padding-left: 10px;
+      border-left: 4px solid var(--verde);
+    }
+    dl.valores dd { margin: 4px 0 0 14px; }
+    .nao { color: var(--cinza); }
+
+    figure { margin: 16px 0; }
+    figure a { display: block; }
+    figure img {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #fff;
+      border: 1px solid var(--linha);
+      border-radius: 6px;
+    }
+    figure.estreita img { max-width: 620px; margin: 0 auto; }
+    figcaption { color: var(--cinza); font-size: 0.9rem; margin-top: 6px; text-align: center; }
+
+    .historias {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px 20px;
+    }
+    .historias div {
+      background: #fff;
+      border: 1px solid var(--linha);
+      border-radius: 6px;
+      padding: 10px 14px;
+    }
+    .historias h4 { margin: 0 0 4px; font-size: 1rem; }
+    .historias ul { margin: 0; padding-left: 18px; font-size: 0.93rem; }
+    .historias li { margin: 4px 0; }
+
+    footer {
+      border-top: 1px solid var(--linha);
+      padding: 20px;
+      color: var(--cinza);
+      font-size: 0.9rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="conteudo">
+    <h1>Bora jogar</h1>
+    <p>Organização de peladas e times de futebol amador: partidas, presença, check-in, resultados e rateio da quadra.</p>
+  </div>
+</header>
+
+<main>
+
+  <nav aria-label="Índice">
+    <h2>Índice</h2>
+    <ol>
+      <li><a href="#membros">Membros do grupo</a></li>
+      <li><a href="#proposta">Proposta inicial informal</a></li>
+      <li><a href="#b2c">Valor entregue: pirâmide B2C</a></li>
+      <li><a href="#b2b">Valor entregue: pirâmide B2B</a></li>
+      <li><a href="#fluxograma">Fluxograma de funcionalidades</a></li>
+      <li><a href="#casos-de-uso">Diagrama de casos de uso</a></li>
+      <li><a href="#historias">Histórias de usuário</a></li>
+    </ol>
+  </nav>
+
+  <section id="membros">
+    <h2>Membros do grupo</h2>
+    <ul>
+      <li>Antonio Magalhães</li>
+      <li>Gabriel Pereira</li>
+      <li>Pedro Pimentel</li>
+      <li>Pedro Tuttman</li>
+    </ul>
+  </section>
+
+  <section id="proposta">
+    <h2>Proposta inicial informal</h2>
+
+    <p>Todo fim de semana, grupos de amigos organizam suas "peladas" (partidas de futebol amador, informais, geralmente em quadras ou campos society alugados) e o processo hoje é uma bagunça: alguém cria um grupo de WhatsApp, manda uma mensagem perguntando quem vai jogar, conta na mão quantos confirmaram, e às vezes o jogo acaba não saindo porque falta gente ou porque dois grupos reservaram a mesma quadra sem saber.</p>
+
+    <p>O sistema deve resolver o dia a dia de quem organiza e de quem joga pelada com regularidade. Um "organizador" (que pode ser o dono de um time fixo, tipo "Engenharia de Software FC", ou só uma pessoa que sempre marca o encontro) cria uma partida informando data, horário, local (endereço ou nome da quadra), número de vagas e, opcionalmente, valor do rateio da quadra. Essa partida fica visível para os jogadores que já fazem parte do grupo/time, e cada um pode confirmar presença, cancelar depois, ou entrar numa lista de espera se as vagas já tiverem acabado.</p>
+
+    <p>Como nem sempre dá para fechar o time só com o grupo de sempre, o organizador também pode abrir vagas "públicas" para jogadores avulsos da região confirmarem interesse — meio que um "furou, mas alguém topa" só que resolvido antes de acontecer. O sistema pode sugerir jogadores avulsos com base em localização e horários que a pessoa costuma jogar.</p>
+
+    <p>No dia da partida, existe uma tela de "check-in" para confirmar quem realmente apareceu (nem sempre quem confirma vai), e depois do jogo dá pra registrar o placar, os gols e, se quiser, algumas estatísticas simples (artilheiro do dia, quem mais jogou no mês, etc.), criando um histórico de participação de cada jogador e de cada time ao longo do tempo. Isso ajuda o organizador a saber quem é sempre "furão" e quem é presença garantida, e ajuda os próprios jogadores a acompanharem sua frequência e desempenho.</p>
+
+    <p>O sistema também deve lidar com o rateio: dividir o valor da quadra entre os confirmados, marcar quem já pagou, e mandar lembrete pra quem ainda deve, evitando aquela cobrança manual e chata que hoje acontece no grupo de WhatsApp.</p>
+  </section>
+
+  <section id="b2c">
+    <h2>Valor entregue: pirâmide B2C</h2>
+    <p>A análise usa a pirâmide de <em>Elements of Value</em> para consumidores (Almquist, Senior e Bloch, Bain &amp; Company, 2016). Nela, os 30 elementos de valor ficam divididos em quatro níveis: funcional, emocional, mudança de vida e impacto social. Aqui o consumidor é a pessoa física que usa o app: o organizador da pelada e os jogadores, tanto os do grupo fixo quanto os avulsos.</p>
+    <p class="legenda">Em verde, os elementos que o Bora jogar entrega. Em cinza, os que não se aplicam a ele.</p>
+
+    <div class="piramide" role="img" aria-label="Pirâmide de valor B2C com os elementos escolhidos destacados">
+      <div class="nivel w1">
+        <span class="titulo">Impacto social</span>
+        <ul><li>Autotranscendência</li></ul>
+      </div>
+      <div class="nivel w2">
+        <span class="titulo">Mudança de vida</span>
+        <ul>
+          <li>Dá esperança</li><li>Autorrealização</li><li class="sim">Motivação</li>
+          <li>Legado</li><li class="sim">Afiliação e pertencimento</li>
+        </ul>
+      </div>
+      <div class="nivel w3">
+        <span class="titulo">Emocional</span>
+        <ul>
+          <li class="sim">Reduz ansiedade</li><li>Recompensa</li><li>Nostalgia</li>
+          <li>Design e estética</li><li class="sim">Valor de emblema</li><li>Bem-estar</li>
+          <li>Valor terapêutico</li><li class="sim">Diversão e entretenimento</li>
+          <li>Atratividade</li><li>Dá acesso</li>
+        </ul>
+      </div>
+      <div class="nivel w4">
+        <span class="titulo">Funcional</span>
+        <ul>
+          <li class="sim">Economiza tempo</li><li class="sim">Simplifica</li><li>Gera dinheiro</li>
+          <li class="sim">Reduz risco</li><li class="sim">Organiza</li><li>Integra</li>
+          <li class="sim">Conecta</li><li class="sim">Reduz esforço</li>
+          <li class="sim">Evita aborrecimentos</li><li class="sim">Reduz custo</li><li>Qualidade</li>
+          <li>Variedade</li><li>Apelo sensorial</li><li class="sim">Informa</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Por que cada elemento foi escolhido</h3>
+    <dl class="valores">
+      <dt>Funcional · Economiza tempo</dt>
+      <dd>O organizador cria a partida uma vez, com data, horário, local e número de vagas, e os jogadores confirmam sozinhos. Ninguém precisa mais perguntar no grupo quem vai e contar as respostas na mão.</dd>
+
+      <dt>Funcional · Reduz esforço</dt>
+      <dd>A lista de confirmados, a lista de espera e a divisão do rateio são feitas pelo sistema. O trabalho manual do organizador (contar, repassar vaga, calcular quanto cada um paga) desaparece.</dd>
+
+      <dt>Funcional · Organiza</dt>
+      <dd>Partidas, confirmações, check-in, placar, gols e pagamentos ficam registrados num lugar só, em vez de perdidos no histórico do grupo de WhatsApp.</dd>
+
+      <dt>Funcional · Simplifica</dt>
+      <dd>Cada etapa da pelada vira um passo claro no app: criar a partida, confirmar presença, fazer o check-in, registrar o resultado e acertar o rateio.</dd>
+
+      <dt>Funcional · Reduz risco</dt>
+      <dd>O maior risco de uma pelada é o jogo não sair por falta de gente. A lista de espera repõe quem cancela, e as vagas públicas para avulsos completam o time antes do dia, e não em cima da hora.</dd>
+
+      <dt>Funcional · Conecta</dt>
+      <dd>As vagas públicas e a sugestão de jogadores avulsos por localização e horário ligam quem precisa de gente a quem quer jogar, mesmo sem se conhecerem.</dd>
+
+      <dt>Funcional · Evita aborrecimentos</dt>
+      <dd>O sistema manda o lembrete para quem ainda deve o rateio, então acaba a cobrança chata e manual no grupo. O cancelamento com lista de espera também evita o "furo" que deixa todo mundo na mão.</dd>
+
+      <dt>Funcional · Reduz custo</dt>
+      <dd>Com as vagas preenchidas e cada pagamento marcado, o valor da quadra é dividido entre todos os confirmados. O organizador deixa de cobrir do próprio bolso a parte de quem faltou ou não pagou.</dd>
+
+      <dt>Funcional · Informa</dt>
+      <dd>O histórico de participação mostra quem é presença garantida e quem é "furão". O jogador vê a própria frequência e o desempenho: gols, partidas jogadas no mês, artilharia.</dd>
+
+      <dt>Emocional · Reduz ansiedade</dt>
+      <dd>Ver o número de confirmados e a lista de espera tira do organizador e dos jogadores a dúvida de sempre: "será que vai ter jogo?".</dd>
+
+      <dt>Emocional · Diversão e entretenimento</dt>
+      <dd>Artilheiro do dia, quem mais jogou no mês e o placar registrado dão à pelada um clima de campeonato e assunto para a resenha depois do jogo.</dd>
+
+      <dt>Emocional · Valor de emblema</dt>
+      <dd>O histórico de presença e os gols viram um retrato do jogador. Ser "presença garantida" ou artilheiro do grupo é algo para mostrar com orgulho.</dd>
+
+      <dt>Mudança de vida · Afiliação e pertencimento</dt>
+      <dd>O grupo fixo ou o time (como o "Engenharia de Software FC") ganha um espaço próprio no app, com histórico ao longo do tempo. O jogador avulso também tem um caminho para entrar e virar parte do grupo.</dd>
+
+      <dt>Mudança de vida · Motivação</dt>
+      <dd>Acompanhar a própria frequência e o desempenho incentiva o jogador a manter a regularidade e a praticar esporte toda semana.</dd>
+    </dl>
+
+    <h3 class="nao">Elementos não escolhidos</h3>
+    <p class="nao">O sistema não gera dinheiro para o jogador, não oferece variedade de produtos nem apelo sensorial, e não se integra a outras ferramentas do dia a dia. Não reivindicamos <em>autotranscendência</em> (impacto social): o app pode aproximar pessoas pelo esporte, mas esse não é o seu objetivo principal, e seria exagero colocá-lo no topo da pirâmide.</p>
+  </section>
+
+  <section id="b2b">
+    <h2>Valor entregue: pirâmide B2B</h2>
+    <p>Para o lado B2B usamos a pirâmide de <em>B2B Elements of Value</em> (Almquist, Cleghorn e Sherer, Bain &amp; Company, 2018), com 40 elementos em cinco níveis: requisitos básicos, valor funcional, facilidade de fazer negócios, valor individual e valor inspiracional.</p>
+    <p>Aqui o cliente é o <strong>grupo ou time fixo visto como organização</strong>. Uma pelada regular funciona como um pequeno negócio: tem um responsável (o organizador), uma despesa recorrente (o aluguel da quadra), uma receita que precisa ser cobrada (o rateio) e um "quadro" de participantes para administrar. Num segundo momento, o mesmo raciocínio vale para donos de quadras e campos society, que se beneficiam de reservas que não são canceladas por falta de gente. Esse segundo público ainda é hipotético para o produto atual.</p>
+    <p class="legenda">Em verde, os elementos que o Bora jogar entrega. Em cinza, os que não se aplicam a ele.</p>
+
+    <div class="piramide" role="img" aria-label="Pirâmide de valor B2B com os elementos escolhidos destacados">
+      <div class="nivel w1">
+        <span class="titulo">Inspiracional</span>
+        <ul><li>Visão</li><li>Esperança</li><li>Responsabilidade social</li></ul>
+      </div>
+      <div class="nivel w2">
+        <span class="titulo">Individual</span>
+        <ul>
+          <li>Rede de contatos</li><li>Comercialidade</li><li class="sim">Garantia de reputação</li>
+          <li class="sim">Redução de ansiedade</li><li>Design e estética</li><li>Crescimento e desenvolvimento</li><li>Diversão e regalias</li>
+        </ul>
+        <span class="grupo">carreira · pessoal</span>
+      </div>
+      <div class="nivel w3">
+        <span class="titulo">Facilidade de fazer negócios</span>
+        <ul>
+          <li class="sim">Economiza tempo</li><li class="sim">Reduz esforço</li><li class="sim">Diminui aborrecimentos</li>
+          <li class="sim">Informação</li><li class="sim">Transparência</li>
+          <li class="sim">Organização</li><li class="sim">Simplificação</li><li class="sim">Conectividade</li><li>Integração</li>
+          <li class="sim">Disponibilidade</li><li>Variedade</li><li>Configurabilidade</li>
+          <li>Responsividade</li><li>Expertise</li><li>Comprometimento</li><li>Estabilidade</li><li>Afinidade cultural</li>
+          <li class="sim">Redução de risco</li><li class="sim">Alcance</li><li>Flexibilidade</li><li>Qualidade dos componentes</li>
+        </ul>
+        <span class="grupo">produtividade · operacional · acesso · relacionamento · estratégico</span>
+      </div>
+      <div class="nivel w4">
+        <span class="titulo">Funcional</span>
+        <ul>
+          <li>Melhora receita</li><li class="sim">Reduz custo</li>
+          <li>Qualidade de produto</li><li>Escalabilidade</li><li class="sim">Inovação</li>
+        </ul>
+        <span class="grupo">econômico · desempenho</span>
+      </div>
+      <div class="nivel w5">
+        <span class="titulo">Requisitos básicos</span>
+        <ul>
+          <li class="sim">Atende às especificações</li><li class="sim">Preço aceitável</li>
+          <li>Conformidade regulatória</li><li>Ética</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Por que cada elemento foi escolhido</h3>
+    <dl class="valores">
+      <dt>Requisitos básicos · Atende às especificações</dt>
+      <dd>O mínimo que o organizador espera está lá: criar a partida, controlar as vagas e as confirmações, registrar o resultado e acertar o rateio de forma confiável.</dd>
+
+      <dt>Requisitos básicos · Preço aceitável</dt>
+      <dd>Pelada é lazer e tem orçamento apertado. O sistema precisa custar pouco ou nada, porque a alternativa (o grupo de WhatsApp) é gratuita.</dd>
+
+      <dt>Funcional · Reduz custo</dt>
+      <dd>Marcar quem pagou e mandar lembrete para quem deve diminui a inadimplência do rateio. Encher as vagas pela lista de espera e pelos avulsos evita pagar a quadra para um jogo que não sai.</dd>
+
+      <dt>Funcional · Inovação</dt>
+      <dd>Sugerir jogadores avulsos com base na localização e nos horários em que cada um costuma jogar vai além do que um grupo de mensagens ou uma planilha conseguem fazer.</dd>
+
+      <dt>Produtividade · Economiza tempo e reduz esforço</dt>
+      <dd>Confirmação automática, lista de espera, divisão do rateio e lembretes de pagamento tiram do organizador as tarefas repetitivas de toda semana.</dd>
+
+      <dt>Produtividade · Diminui aborrecimentos</dt>
+      <dd>A cobrança passa a ser feita pelo sistema, e não por mensagens constrangedoras no grupo. O cancelamento com lista de espera evita desencontros de última hora.</dd>
+
+      <dt>Produtividade · Informação</dt>
+      <dd>O check-in e o histórico de participação mostram quem realmente aparece. Com isso, o organizador decide quem priorizar nas próximas vagas.</dd>
+
+      <dt>Produtividade · Transparência</dt>
+      <dd>Todos veem o valor do rateio, quanto cada um deve e quem já pagou. Ninguém precisa confiar só na palavra do organizador.</dd>
+
+      <dt>Operacional · Organização e simplificação</dt>
+      <dd>A operação inteira da pelada (vagas, presença, resultado e pagamentos) fica num fluxo único, em vez de espalhada entre mensagens e anotações.</dd>
+
+      <dt>Operacional · Conectividade</dt>
+      <dd>As vagas públicas ligam o grupo a jogadores avulsos da região, e o grupo deixa de depender só dos contatos do organizador.</dd>
+
+      <dt>Acesso · Disponibilidade</dt>
+      <dd>O número de vagas, os confirmados e a lista de espera mostram, a qualquer momento, se o jogo está garantido e com quem o organizador pode contar.</dd>
+
+      <dt>Estratégico · Redução de risco</dt>
+      <dd>Lista de espera, vagas públicas e check-in diminuem o risco de jogo cancelado, de time incompleto e de quadra paga sem uso.</dd>
+
+      <dt>Estratégico · Alcance</dt>
+      <dd>Com a sugestão de avulsos, o grupo consegue completar o time com pessoas que ele não conheceria de outra forma.</dd>
+
+      <dt>Individual · Garantia de reputação</dt>
+      <dd>O organizador cuja pelada sempre acontece, com as contas em dia, ganha fama de confiável no grupo e entre os avulsos.</dd>
+
+      <dt>Individual · Redução de ansiedade</dt>
+      <dd>O organizador deixa de depender da memória e de mensagens soltas para saber se tem jogo, quem vai e quem ainda não pagou.</dd>
+    </dl>
+
+    <h3 class="nao">Elementos não escolhidos</h3>
+    <p class="nao">Hoje o sistema não aumenta a receita do grupo, não se integra a outros sistemas (como os de reserva das quadras) e não oferece configuração sob medida. Também não há suporte com atendimento dedicado para gerar valor de relacionamento (responsividade, expertise, comprometimento). Os elementos inspiracionais (visão, esperança, responsabilidade social) ficaram de fora pelo mesmo motivo do lado B2C: o produto resolve um problema prático de organização e não tem uma missão social declarada.</p>
+  </section>
+
+  <section id="fluxograma">
+    <h2>Fluxograma de funcionalidades</h2>
+    <p>O fluxograma mostra como as telas se ligam. Depois do login (ou do cadastro do time e da definição de disponibilidade), o gestor chega à Home. Dela saem os nove módulos do app: Buscar times, Convites, Agenda, Registrar partida, Últimos jogos, Estatísticas, Notificações, Perfil do time e Finanças. Cada coluna lista as ações dentro do módulo.</p>
+    <figure>
+      <a href="img/fluxograma.png"><img src="img/fluxograma.png" alt="Fluxograma de funcionalidades do Bora jogar: Login leva a Esqueci minha senha, Cadastro do time e Home; a Home leva aos módulos Buscar times, Convites, Agenda, Registrar partida, Últimos jogos, Estatísticas, Notificações, Perfil do time e Finanças, cada um com suas ações."></a>
+      <figcaption>Clique na imagem para ver em tamanho real.</figcaption>
+    </figure>
+  </section>
+
+  <section id="casos-de-uso">
+    <h2>Diagrama de casos de uso</h2>
+    <p>O sistema tem dois atores. O <strong>visitante</strong> pode fazer login, recuperar a senha e cadastrar um time. O <strong>gestor do time</strong> usa todas as outras funções: buscar times, gerenciar convites, registrar partidas, ver a agenda, os últimos jogos, as estatísticas e as notificações, e gerenciar o elenco e as finanças. As relações <em>&lt;&lt;incluir&gt;&gt;</em> marcam passos obrigatórios (por exemplo, cadastrar um time inclui definir os dados do time e o endereço) e as relações <em>&lt;&lt;estender&gt;&gt;</em> marcam passos opcionais (por exemplo, a partir de "Buscar times" o gestor pode ver o perfil de um time e favoritá-lo).</p>
+    <figure class="estreita">
+      <a href="img/casos-de-uso.png"><img src="img/casos-de-uso.png" alt="Diagrama de casos de uso do Bora jogar com os atores Visitante e Gestor do Time e os casos de uso de conta, busca, convites, partidas, agenda, desempenho, notificações, elenco e finanças."></a>
+      <figcaption>Clique na imagem para ver em tamanho real.</figcaption>
+    </figure>
+  </section>
+
+  <section id="historias">
+    <h2>Histórias de usuário</h2>
+    <p>As histórias estão escritas do ponto de vista do gestor do time e agrupadas em quatro áreas, cada uma dividida em módulos, como no quadro abaixo.</p>
+    <figure class="estreita">
+      <a href="img/historias.png"><img src="img/historias.png" alt="Quadro de histórias de usuário do Bora jogar, agrupadas nas áreas Conta e Acesso, Partidas, Desempenho e Gestão do Time."></a>
+      <figcaption>Quadro original. Clique na imagem para ver em tamanho real, ou <a href="bora-jogar.pdf">baixe o PDF</a> com os três diagramas.</figcaption>
+    </figure>
+
+    <h3>Conta e acesso</h3>
+    <div class="historias">
+      <div>
+        <h4>Cadastro</h4>
+        <ul>
+          <li>Como gestor, quero criar uma conta com e-mail e senha, para acessar o aplicativo.</li>
+          <li>Como gestor, quero cadastrar meu time com nome, cores do uniforme, categoria e patrono, para identificá-lo no app.</li>
+          <li>Como gestor, quero informar o endereço do time, para encontrar adversários próximos.</li>
+          <li>Como gestor, quero definir os dias e turnos em que meu time pode jogar, para receber convites compatíveis.</li>
+          <li>Como gestor, quero enviar o escudo do time, para deixar o perfil mais reconhecível.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Login</h4>
+        <ul>
+          <li>Como gestor, quero fazer login com e-mail e senha, para acessar as funcionalidades do app.</li>
+          <li>Como gestor, quero recuperar minha senha por um código enviado ao e-mail, para voltar a acessar minha conta.</li>
+          <li>Como gestor, quero permanecer conectado no meu celular, para não precisar logar a cada acesso.</li>
+          <li>Como gestor, quero sair da minha conta, para impedir o acesso de outras pessoas pelo meu celular.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Perfil do time</h4>
+        <ul>
+          <li>Como gestor, quero visualizar o perfil do meu time, para consultar seus dados.</li>
+          <li>Como gestor, quero editar os dados do time, para mantê-los atualizados.</li>
+          <li>Como gestor, quero alterar o escudo do time, para atualizar sua identidade visual.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Partidas</h3>
+    <div class="historias">
+      <div>
+        <h4>Busca de times</h4>
+        <ul>
+          <li>Como gestor, quero buscar times próximos, para encontrar adversários.</li>
+          <li>Como gestor, quero ver o perfil de outro time, para avaliar se quero jogar contra ele.</li>
+          <li>Como gestor, quero configurar o raio de busca, para limitar a distância dos adversários.</li>
+          <li>Como gestor, quero favoritar times, para encontrá-los rapidamente depois.</li>
+          <li>Como gestor, quero buscar times por voz com IA, para pesquisar sem digitar.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Convites</h4>
+        <ul>
+          <li>Como gestor, quero enviar um convite com data, horário, local e modalidade, para marcar uma partida.</li>
+          <li>Como gestor, quero aceitar ou recusar convites recebidos, para decidir com quem jogar.</li>
+          <li>Como gestor, quero fazer uma contraproposta, para sugerir outra data ou local.</li>
+          <li>Como gestor, quero cancelar um convite, para desmarcar uma partida.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Agenda</h4>
+        <ul>
+          <li>Como gestor, quero ver os próximos jogos do meu time, para me organizar.</li>
+          <li>Como gestor, quero ver os detalhes de uma partida marcada, para saber data, local e adversário.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Resultado</h4>
+        <ul>
+          <li>Como gestor, quero registrar o placar após o jogo, para guardar o resultado.</li>
+          <li>Como gestor, quero registrar gols e assistências de cada jogador, para alimentar as estatísticas.</li>
+          <li>Como gestor do time adversário, quero confirmar o resultado registrado, para validar a súmula.</li>
+          <li>Como gestor, quero registrar cartões, defesas e substituições, para ter uma súmula completa.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Desempenho</h3>
+    <div class="historias">
+      <div>
+        <h4>Últimos jogos</h4>
+        <ul>
+          <li>Como gestor, quero ver os resultados dos últimos jogos, para acompanhar o desempenho recente.</li>
+          <li>Como gestor, quero ver a súmula de uma partida, para consultar gols, cartões e jogadores.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Estatísticas</h4>
+        <ul>
+          <li>Como gestor, quero ver vitórias, derrotas, gols pró e contra, para acompanhar a evolução do time.</li>
+          <li>Como gestor, quero ver os jogos sem sofrer e sem marcar gols, para analisar defesa e ataque.</li>
+          <li>Como gestor, quero ver a quantidade de cartões do time, para acompanhar a disciplina.</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3>Gestão do time</h3>
+    <div class="historias">
+      <div>
+        <h4>Elenco</h4>
+        <ul>
+          <li>Como gestor, quero adicionar jogadores com nome, posição e número da camisa, para montar meu elenco.</li>
+          <li>Como gestor, quero editar os dados de um jogador, para mantê-los atualizados.</li>
+          <li>Como gestor, quero remover um jogador, para manter o elenco correto.</li>
+          <li>Como gestor, quero adicionar foto e Instagram do jogador, para personalizar o perfil.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Finanças</h4>
+        <ul>
+          <li>Como gestor, quero registrar entradas e saídas de dinheiro, para controlar o caixa do time.</li>
+          <li>Como gestor, quero ver um resumo financeiro, para saber o saldo do time.</li>
+          <li>Como gestor, quero categorizar transações com etiquetas, para organizar os gastos.</li>
+          <li>Como gestor, quero registrar transações por voz com IA, para lançar gastos rapidamente.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Notificações</h4>
+        <ul>
+          <li>Como gestor, quero receber notificações push de novos convites, para responder rápido.</li>
+          <li>Como gestor, quero ser avisado quando um convite for aceito, recusado ou contraproposto, para acompanhar as negociações.</li>
+          <li>Como gestor, quero marcar notificações como lidas, para organizar minha caixa.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="conteudo">
+    <a href="https://github.com/Pedro-Pimentel-Vieira/bora-jogar">Repositório no GitHub</a>
+    · Referências: Almquist, Senior e Bloch, <em>The Elements of Value</em>, Harvard Business Review, 2016; Almquist, Cleghorn e Sherer, <em>The B2B Elements of Value</em>, Harvard Business Review, 2018.
+  </div>
+</footer>
+
+</body>
+</html>

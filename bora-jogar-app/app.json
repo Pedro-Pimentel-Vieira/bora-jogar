@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "futeba-app",
-    "slug": "futeba-app",
+    "name": "bora-jogar-app",
+    "slug": "bora-jogar-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",

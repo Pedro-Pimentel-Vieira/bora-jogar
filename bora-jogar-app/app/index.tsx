@@ -11,7 +11,7 @@ import { Text, View } from "react-native";
 export default function TelaInicial() {
   async function resgatarUsuario() {
     try {
-      const token = await AsyncStorage.getItem("@Futeba:token");
+      const token = await AsyncStorage.getItem("@BoraJogar:token");
       return token;
     } catch (error) {
       console.error("Erro ao resgatar usuario:", error);

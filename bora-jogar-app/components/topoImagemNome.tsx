@@ -14,18 +14,18 @@ export default function TopoImagemNome({posicao}: Readonly<TopoImagemNomeProps>)
         return (
             <View className='justify-between items-center'>
                 <Image
-                    source={require('../assets/images/futeba.png')}
+                    source={require('../assets/images/bora-jogar.png')}
                     className="max-w-md max-h-[353px]"
                     width={263}
                     height={202}
                 />
-                <Text className='color-brand-primary font-urbanist font-bold text-5xl'>Futeba</Text>
+                <Text className='color-brand-primary font-urbanist font-bold text-5xl'>Bora jogar</Text>
             </View>
         )
     } else {
         return (
             <View className='justify-center items-center'>
-                <Text className='color-brand-primary font-urbanist font-bold text-5xl'>Futeba</Text>
+                <Text className='color-brand-primary font-urbanist font-bold text-5xl'>Bora jogar</Text>
                 <Image
                     source={require('../assets/images/esqueciSenha.png')}
                     className="max-w-xs max-h-[220px] mt-10"

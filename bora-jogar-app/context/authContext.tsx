@@ -37,8 +37,8 @@ export default function AuthContextProvider({ children }: {readonly children: Re
     const loadStoragedData = useCallback(async () => {
         try {
             const [token, user] = await AsyncStorage.multiGet([
-                "@Futeba:token",
-                "@Futeba:user",
+                "@BoraJogar:token",
+                "@BoraJogar:user",
             ]);
             if (token[1]) {
                 console.log("Token recuperado:", token[1]);
@@ -68,8 +68,8 @@ export default function AuthContextProvider({ children }: {readonly children: Re
         
             console.log("Armazenando token e informações do usuário...");
             await AsyncStorage.multiSet([
-                ["@Futeba:token", responseData.access_token],
-                ["@Futeba:user", JSON.stringify(responseData.user)]
+                ["@BoraJogar:token", responseData.access_token],
+                ["@BoraJogar:user", JSON.stringify(responseData.user)]
             ]);
             
             setToken(responseData.access_token);
@@ -98,7 +98,7 @@ export default function AuthContextProvider({ children }: {readonly children: Re
             console.log("Armazenando informações do usuário...");
         
             // Salvando no AsyncStorage
-            await AsyncStorage.setItem("@Futeba:user", JSON.stringify(user));
+            await AsyncStorage.setItem("@BoraJogar:user", JSON.stringify(user));
             console.log("Usuário armazenado no AsyncStorage:", user);
         
             // Atualizando o estado
